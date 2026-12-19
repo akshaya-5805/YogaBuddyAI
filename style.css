@@ -1809,3 +1809,1191 @@ footer {
     max-height: 62svh;
   }
 }
+
+/* ==========================================================================
+   PREMIUM WELLNESS DASHBOARD DESIGN SYSTEM
+   Deep Forest Green, Soft Sage, Off-White Cards, Responsive Sidebar Shell
+   ========================================================================== */
+
+:root {
+  --forest-950: #0d261c;
+  --forest-900: #113226;
+  --forest-800: #194534;
+  --forest-700: #225c44;
+  --emerald-600: #28734d;
+  --emerald-500: #36a06a;
+  --mint-200: #c7e8d4;
+  --sage-100: #eaf2ec;
+  --sage-50: #f3f7f4;
+  --surface: #ffffff;
+  --border: #dce6df;
+  --text-main: #1b2f26;
+  --text-muted: #5d7065;
+  --gold: #d9a441;
+  --gold-soft: #fdf5e1;
+  --shadow-sm: 0 2px 10px rgba(17, 50, 38, 0.05);
+  --shadow-md: 0 8px 26px rgba(17, 50, 38, 0.08);
+  --sidebar-w: 252px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+}
+
+body {
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, Arial, sans-serif;
+  background: var(--sage-50);
+  color: var(--text-main);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- App Shell & Deep Forest Sidebar ---------- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: linear-gradient(180deg, var(--forest-900) 0%, var(--forest-950) 100%);
+  color: #edf7f1;
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  z-index: 600;
+  box-shadow: 4px 0 24px rgba(13, 38, 28, 0.14);
+  transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 8px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.brand-logo svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand-text strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.4px;
+  color: #ffffff;
+}
+
+.brand-text span {
+  font-size: 0.72rem;
+  color: #9dc8af;
+  margin-top: 2px;
+}
+
+.sidebar-close-btn {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  color: #dceee3;
+  border: none;
+  font-size: 1.6rem;
+  padding: 0 6px;
+  min-height: auto;
+  cursor: pointer;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #cbe3d5;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.nav-item svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.nav-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.nav-item.is-active {
+  background: linear-gradient(90deg, var(--emerald-600), var(--forest-700));
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.sidebar-footer-card {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-footer-title {
+  margin: 0 0 3px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #9beab7;
+}
+
+.sidebar-footer-desc {
+  margin: 0;
+  font-size: 0.74rem;
+  color: #b7d3c2;
+  line-height: 1.35;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 38, 28, 0.45);
+  z-index: 550;
+}
+
+/* ---------- Main Column & Topbar ---------- */
+.main-column {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 28px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+  color: var(--forest-900);
+  letter-spacing: -0.2px;
+}
+
+.topbar-subtitle {
+  margin: 1px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--sage-50);
+  color: var(--forest-900);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--sage-100);
+}
+
+.icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.mobile-menu-btn {
+  display: none;
+}
+
+.notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e05d5d;
+  border: 2px solid #ffffff;
+}
+
+.dropdown-wrap {
+  position: relative;
+}
+
+.profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px 4px 4px;
+  min-height: 40px;
+  border-radius: 999px;
+  background: var(--sage-50);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-btn:hover:not(:disabled) {
+  background: var(--sage-100);
+}
+
+.profile-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--forest-800), var(--emerald-500));
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 245px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  text-align: left;
+  z-index: 500;
+}
+
+.dropdown-heading {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.dropdown-meta {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-main);
+}
+
+.notif-list li {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+  line-height: 1.35;
+}
+
+.dropdown-action {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  min-height: 36px;
+  font-size: 0.84rem;
+  border-radius: 8px;
+  background: var(--sage-100);
+  color: var(--forest-900);
+  text-align: left;
+}
+
+.dropdown-action:hover:not(:disabled) {
+  background: var(--mint-200);
+}
+
+/* ---------- Main Content Wrapper ---------- */
+.app.app-main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 28px 34px;
+  text-align: left;
+}
+
+.app-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.app-view[hidden] {
+  display: none;
+}
+
+/* ---------- Scenic Welcome Banner ---------- */
+.welcome-banner {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  min-height: 250px;
+  display: flex;
+  align-items: center;
+  color: #f4fbf7;
+  box-shadow: var(--shadow-md);
+}
+
+.welcome-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.welcome-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  padding: 32px 36px;
+  max-width: 680px;
+}
+
+.welcome-pill {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #c8f5d6;
+  margin-bottom: 10px;
+}
+
+.welcome-content h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.7rem, 3.4vw, 2.35rem);
+  color: #ffffff;
+  letter-spacing: -0.4px;
+}
+
+.welcome-subtitle {
+  margin: 0 0 16px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #d8eee1;
+}
+
+.welcome-features {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.welcome-features li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(13, 38, 28, 0.42);
+  border: 1px solid rgba(199, 232, 212, 0.28);
+  color: #e9f8ef;
+}
+
+.hero-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 26px;
+  min-height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #43b579, #28734d);
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 700;
+  border: none;
+  box-shadow: 0 8px 20px rgba(10, 32, 22, 0.3);
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.hero-cta-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.hero-cta-sm {
+  padding: 9px 16px;
+  min-height: 40px;
+  font-size: 0.88rem;
+}
+
+/* ---------- KPI Practice Summary Cards ---------- */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.summary-grid-tight {
+  margin: 14px 0 18px;
+}
+
+.kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-sage {
+  background: var(--sage-100);
+  color: var(--forest-800);
+}
+
+.icon-emerald {
+  background: #dcf7e6;
+  color: #166534;
+}
+
+.icon-gold {
+  background: var(--gold-soft);
+  color: #a16f14;
+}
+
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.kpi-value {
+  font-size: 1.55rem;
+  color: var(--forest-900);
+  line-height: 1.15;
+}
+
+.kpi-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Enhanced Today's Practice Cards ---------- */
+.practice-dashboard {
+  margin-top: 0;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.asana-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: #fbfdfb;
+  border: 1.5px solid var(--border);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.asana-card:hover:not(.is-locked) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--emerald-500);
+}
+
+.pose-thumb-svg {
+  width: 112px;
+  height: 112px;
+  display: block;
+  border-radius: 14px;
+  border: 1px solid #d5e6dc;
+}
+
+.asana-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* ---------- Generic Panel Card ---------- */
+.panel-card {
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-card h2 {
+  margin: 0;
+  font-size: 1.18rem;
+  color: var(--forest-900);
+}
+
+.panel-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.view-lead {
+  margin: 6px 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.soft-pill {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--sage-100);
+  color: var(--forest-800);
+}
+
+.link-btn {
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: 8px;
+  background: var(--sage-50);
+  color: var(--emerald-600);
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+
+.link-btn:hover:not(:disabled) {
+  background: var(--sage-100);
+}
+
+/* ---------- Progress & Achievements Split ---------- */
+.dashboard-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 18px;
+}
+
+.progress-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mini-metric {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mini-metric-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mini-metric-val {
+  font-size: 1.25rem;
+  color: var(--forest-900);
+}
+
+.sub-label {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.weekly-bar-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 112px;
+  padding: 12px 10px 6px;
+  border-radius: 12px;
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+}
+
+.weekly-bar-chart-tall {
+  height: 160px;
+}
+
+.chart-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.chart-bar-track {
+  width: 100%;
+  max-width: 28px;
+  flex: 1;
+  background: #dfeae3;
+  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.chart-bar-fill {
+  width: 100%;
+  min-height: 0;
+  background: linear-gradient(180deg, #43b579, #1f5c41);
+  border-radius: 999px;
+  transition: height 0.25s ease;
+}
+
+.chart-day {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.chart-val {
+  font-size: 0.66rem;
+  color: var(--forest-800);
+  font-weight: 600;
+}
+
+/* Achievements Grid */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.badge-card {
+  padding: 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #f9fbfa;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.badge-card.is-unlocked {
+  background: linear-gradient(160deg, #f0fdf4, #fefce8);
+  border-color: #86efac;
+}
+
+.badge-card.is-locked {
+  opacity: 0.68;
+  border-style: dashed;
+}
+
+.badge-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.25rem;
+}
+
+.badge-state {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8e4;
+  color: #4f5f55;
+}
+
+.badge-card.is-unlocked .badge-state {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.badge-card strong {
+  font-size: 0.88rem;
+  color: var(--forest-900);
+}
+
+.badge-card p {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+/* ---------- Recommended for You ---------- */
+.recommended-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rec-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: #fbfdfb;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rec-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.rec-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.rec-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.upcoming-badge {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--gold-soft);
+  color: #8f6212;
+}
+
+.rec-body h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--forest-900);
+}
+
+.rec-body p {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.rec-btn {
+  margin-top: auto;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  border-radius: 9px;
+  background: #e5ece8;
+  color: #5b6d62;
+  cursor: default;
+}
+
+/* ---------- Weekly Practice Calendar ---------- */
+.weekly-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.day-tile {
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--sage-50);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-tile.is-today {
+  border-color: var(--emerald-600);
+  background: #eef7f1;
+}
+
+.day-tile.is-done {
+  border-color: #22c55e;
+  background: #ecfdf3;
+}
+
+.day-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.day-status-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #dde6e0;
+  color: #55665c;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-tile.is-done .day-status-dot {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.day-tile.is-partial .day-status-dot {
+  background: #f5b942;
+  color: #4a2e00;
+}
+
+.day-meta {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* ---------- My Plan, Library & Settings Views ---------- */
+.plan-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+}
+
+.plan-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--forest-800);
+  color: #ffffff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.plan-step p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.plan-step > .soft-pill {
+  margin-left: auto;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.library-card {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: #fbfdfb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.library-card h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  color: var(--forest-900);
+}
+
+.library-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.library-meta {
+  font-weight: 600;
+  color: var(--emerald-600) !important;
+  font-size: 0.8rem !important;
+}
+
+.library-card.is-upcoming {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+}
+
+.settings-row p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.app-footer {
+  margin-top: 22px;
+  text-align: center;
+  color: #7c8d82;
+  font-size: 0.8rem;
+}
+
+/* Keep Practice View centered and clean inside the shell */
+#view-practice .trainer {
+  margin-top: 0;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+
+/* Full-Screen Trainer Mode Compatibility */
+body.trainer-mode-active .sidebar,
+body.trainer-mode-active .topbar,
+body.trainer-mode-active .sidebar-backdrop,
+body.trainer-mode-active .app-footer {
+  display: none !important;
+}
+
+body.trainer-mode-active .main-column {
+  margin-left: 0;
+}
+
+body.trainer-mode-active .app.app-main {
+  padding: 0;
+  max-width: none;
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 1100px) {
+  .dashboard-split {
+    grid-template-columns: 1fr;
+  }
+
+  .recommended-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-close-btn,
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .main-column {
+    margin-left: 0;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .asana-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pose-thumb-svg {
+    width: 96px;
+    height: 96px;
+  }
+
+  .weekly-calendar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .library-grid,
+  .recommended-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 12px 14px;
+  }
+
+  .profile-name,
+  .topbar-subtitle {
+    display: none;
+  }
+
+  .app.app-main {
+    padding: 14px 12px 26px;
+  }
+
+  .welcome-content {
+    padding: 22px 18px;
+  }
+
+  .progress-metrics-row,
+  .achievements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .weekly-calendar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

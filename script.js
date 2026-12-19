@@ -75,6 +75,47 @@ const hudReadyText = document.getElementById("hudReadyText");
 const hudNextAsanaButton = document.getElementById("hudNextAsanaButton");
 const hudExitPracticeButton = document.getElementById("hudExitPracticeButton");
 
+// Wellness dashboard shell & multi-view elements
+const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const sidebarToggle = document.getElementById("sidebarToggle");
+const sidebarCloseBtn = document.getElementById("sidebarCloseBtn");
+const navItems = Array.from(document.querySelectorAll(".nav-item"));
+const appViews = Array.from(document.querySelectorAll(".app-view"));
+const topbarTitle = document.getElementById("topbarTitle");
+const notifButton = document.getElementById("notifButton");
+const notifDot = document.getElementById("notifDot");
+const notifMenu = document.getElementById("notifMenu");
+const notifList = document.getElementById("notifList");
+const profileButton = document.getElementById("profileButton");
+const profileMenu = document.getElementById("profileMenu");
+const profileMenuStats = document.getElementById("profileMenuStats");
+const heroStartBtn = document.getElementById("heroStartBtn");
+const settingsLanguageSelect = document.getElementById("settingsLanguageSelect");
+const settingsVoiceToggle = document.getElementById("settingsVoiceToggle");
+const settingsResetBtn = document.getElementById("settingsResetBtn");
+
+const kpiTotalTime = document.getElementById("kpiTotalTime");
+const kpiAsanasDone = document.getElementById("kpiAsanasDone");
+const kpiSetsDone = document.getElementById("kpiSetsDone");
+const progConsistencyVal = document.getElementById("progConsistencyVal");
+const progStreakVal = document.getElementById("progStreakVal");
+const progSessionsVal = document.getElementById("progSessionsVal");
+const dashWeeklyChart = document.getElementById("dashWeeklyChart");
+const dashAchievementsGrid = document.getElementById("dashAchievementsGrid");
+const achievementsCountBadge = document.getElementById("achievementsCountBadge");
+const pvConsistencyVal = document.getElementById("pvConsistencyVal");
+const pvStreakVal = document.getElementById("pvStreakVal");
+const pvSessionsVal = document.getElementById("pvSessionsVal");
+const pvWeeklyChart = document.getElementById("pvWeeklyChart");
+const pvAchievementsGrid = document.getElementById("pvAchievementsGrid");
+const dashWeeklyCalendar = document.getElementById("dashWeeklyCalendar");
+const pvWeeklyCalendar = document.getElementById("pvWeeklyCalendar");
+const planStatusTadasana = document.getElementById("planStatusTadasana");
+const planStatusWarrior1 = document.getElementById("planStatusWarrior1");
+const libWarrior1Badge = document.getElementById("libWarrior1Badge");
+const libWarrior1Btn = document.getElementById("libWarrior1Btn");
+
 let poseLandmarker;
 let lastVideoTime = -1;
 let isTrackingActive = false;
@@ -1021,6 +1062,9 @@ const practiceState = {
   },
   totalPracticeSeconds: 0,
   sessionCompleted: false,
+  dailyHistory: {},
+  totalCompletedSessions: 0,
+  currentView: "dashboard",
 
   // Separate explicit states:
   // "idle" | "active_set" | "rest" | "getting_ready" | "paused" | "completed"
@@ -2056,6 +2100,11 @@ function updateVoiceUI() {
     voiceToggleButton.textContent = strings.btnVoiceUnavailable;
     voiceStatusNote.textContent = strings.voiceNoteUnsupported;
     if (voiceFallbackNote) voiceFallbackNote.hidden = true;
+    if (settingsVoiceToggle) {
+      settingsVoiceToggle.disabled = true;
+      settingsVoiceToggle.setAttribute("aria-pressed", "false");
+      settingsVoiceToggle.textContent = strings.btnVoiceUnavailable;
+    }
     return;
   }
 
@@ -2063,6 +2112,11 @@ function updateVoiceUI() {
   voiceToggleButton.setAttribute("aria-pressed", String(voiceState.enabled));
   voiceToggleButton.textContent = voiceState.enabled ? strings.btnVoiceOn : strings.btnVoiceOff;
   voiceStatusNote.textContent = voiceState.enabled ? strings.voiceNoteOn : strings.voiceNoteOff;
+  if (settingsVoiceToggle) {
+    settingsVoiceToggle.disabled = false;
+    settingsVoiceToggle.setAttribute("aria-pressed", String(voiceState.enabled));
+    settingsVoiceToggle.textContent = voiceState.enabled ? strings.btnVoiceOn : strings.btnVoiceOff;
+  }
 
   if (voiceFallbackNote) {
     const voices = getAvailableVoices();
@@ -2097,6 +2151,7 @@ function toggleVoiceFeedback() {
 }
 
 function enterTrainerMode() {
+  if (typeof switchView === "function") switchView("practice");
   sessionState.isTrainerMode = true;
   document.body.classList.add("trainer-mode-active");
   startSessionTimer();
@@ -2460,9 +2515,35 @@ function createDefaultProgressSnapshot() {
     completedSets: { tadasana: 0, warrior1: 0 },
     totalPracticeSeconds: 0,
     sessionCompleted: false,
+    dailyHistory: {},
+    totalCompletedSessions: 0,
     pausedSession: null,
     updatedAt: new Date().toISOString()
   };
+}
+
+function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function sanitizeDailyHistory(rawHistory) {
+  const clean = {};
+  if (!rawHistory || typeof rawHistory !== "object") return clean;
+  for (const [key, val] of Object.entries(rawHistory)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !val || typeof val !== "object") continue;
+    const seconds = Number(val.seconds);
+    const sets = Number(val.sets);
+    const sessions = Number(val.sessions);
+    clean[key] = {
+      seconds: Number.isFinite(seconds) && seconds >= 0 ? Math.floor(seconds) : 0,
+      sets: Number.isFinite(sets) && sets >= 0 ? Math.floor(sets) : 0,
+      sessions: Number.isFinite(sessions) && sessions >= 0 ? Math.floor(sessions) : 0
+    };
+  }
+  return clean;
 }
 
 function sanitizeLoadedProgress(raw) {
@@ -2487,6 +2568,11 @@ function sanitizeLoadedProgress(raw) {
   clean.sessionCompleted =
     clean.completedSets.tadasana >= tadasanaMax &&
     clean.completedSets.warrior1 >= warriorMax;
+
+  clean.dailyHistory = sanitizeDailyHistory(raw.dailyHistory);
+  const rawSessions = Number(raw.totalCompletedSessions);
+  clean.totalCompletedSessions =
+    Number.isFinite(rawSessions) && rawSessions >= 0 ? Math.floor(rawSessions) : 0;
 
   // Restore any interrupted mid-set/rest/ready session safely in paused state (never auto-start).
   if (raw.pausedSession && typeof raw.pausedSession === "object") {
@@ -2545,6 +2631,8 @@ function savePracticeProgress() {
       },
       totalPracticeSeconds: Math.floor(practiceState.totalPracticeSeconds),
       sessionCompleted: practiceState.sessionCompleted,
+      dailyHistory: sanitizeDailyHistory(practiceState.dailyHistory),
+      totalCompletedSessions: Math.max(0, Math.floor(Number(practiceState.totalCompletedSessions) || 0)),
       pausedSession: savePaused
         ? {
             asanaId: practiceState.activeAsanaId,
@@ -2576,6 +2664,8 @@ function loadPracticeProgress() {
     practiceState.completedSets = clean.completedSets;
     practiceState.totalPracticeSeconds = clean.totalPracticeSeconds;
     practiceState.sessionCompleted = clean.sessionCompleted;
+    practiceState.dailyHistory = clean.dailyHistory || {};
+    practiceState.totalCompletedSessions = clean.totalCompletedSessions || 0;
 
     if (clean.pausedSession && isAsanaUnlocked(clean.pausedSession.asanaId)) {
       practiceState.activeAsanaId = clean.pausedSession.asanaId;
@@ -2814,6 +2904,9 @@ function completeCurrentSet() {
 
   const completedCount = Math.min(asana.totalSets, practiceState.completedSets[asana.id] + 1);
   practiceState.completedSets[asana.id] = completedCount;
+  if (typeof recordDailyCompletion === "function") {
+    recordDailyCompletion(asana.setDurationSeconds, false);
+  }
   practiceState.readyHoldMs = 0;
   practiceState.pausedFromPhase = null;
   lastCorrectPoseDetected = false;
@@ -2878,7 +2971,13 @@ function completeCurrentSet() {
       // Full session completed (or Warrior I 3/3 completed).
       practiceState.phase = "completed";
       practiceState.restRemainingMs = 0;
+      const wasSessionCompleted = practiceState.sessionCompleted;
       practiceState.sessionCompleted = tadasanaDone && warriorDone;
+      if (practiceState.sessionCompleted && !wasSessionCompleted) {
+        if (typeof recordDailyCompletion === "function") {
+          recordDailyCompletion(0, true);
+        }
+      }
 
       savePracticeProgress();
       resetAssessment(
@@ -2932,6 +3031,8 @@ function completeCurrentSet() {
 function startGuidedAsana(asanaId) {
   const asana = getAsanaById(asanaId);
   if (!asana || !isAsanaUnlocked(asanaId)) return;
+
+  if (typeof switchView === "function") switchView("practice");
 
   if (!isTrackingActive && !isStarting) {
     startApp();
@@ -3049,6 +3150,8 @@ function resetAllPracticeProgress() {
   practiceState.completedSets = { tadasana: 0, warrior1: 0 };
   practiceState.totalPracticeSeconds = 0;
   practiceState.sessionCompleted = false;
+  practiceState.dailyHistory = {};
+  practiceState.totalCompletedSessions = 0;
   practiceState.phase = "idle";
   practiceState.pausedFromPhase = null;
   practiceState.activeAsanaId = null;
@@ -3199,6 +3302,10 @@ function renderPracticeDashboard() {
       }
       if (summaryStatusEl) summaryStatusEl.textContent = strings.summaryStatusDone;
     }
+  }
+
+  if (typeof renderWellnessDashboard === "function") {
+    renderWellnessDashboard();
   }
 }
 
@@ -3406,6 +3513,7 @@ function applyLanguage(lang, persist = true) {
   document.documentElement.lang = currentLanguage;
   if (languageSelect) languageSelect.value = currentLanguage;
   if (toolbarLanguageSelect) toolbarLanguageSelect.value = currentLanguage;
+  if (settingsLanguageSelect) settingsLanguageSelect.value = currentLanguage;
 
   const s = t();
   const setText = (id, text) => {
@@ -3506,6 +3614,9 @@ function applyLanguage(lang, persist = true) {
   updateActivePoseHeaders(activeAsana);
 
   // Refresh dynamic panels immediately without interrupting camera or timers.
+  if (typeof applyDashboardLanguage === "function") {
+    applyDashboardLanguage();
+  }
   renderPracticeDashboard();
   renderPracticeHUD();
   updateVoiceUI();
@@ -4065,6 +4176,590 @@ function drawSkeleton(landmarks, criterionStates = null) {
   });
 }
 
+/* ---------- Wellness Dashboard Navigation, Real Metrics & UI Wiring ---------- */
+
+const DASHBOARD_I18N = {
+  en: {
+    sidebarSubtext: "AI Yoga Coach",
+    nav: {
+      dashboard: "Dashboard",
+      practice: "Practice Yoga",
+      progress: "Progress & Stats",
+      plan: "My Plan",
+      library: "Yoga Library",
+      settings: "Settings"
+    },
+    demoTitle: "Demo Session Ready",
+    demoDesc: `${PRACTICE_CONFIG.asanas.length} guided poses · ${PRACTICE_CONFIG.defaultTotalSets} sets each · ${DEMO_SET_DURATION_SECONDS}s per set`,
+    welcomePill: "AI-POWERED YOGA & WELLNESS",
+    welcomeHeading: "Welcome Back!",
+    welcomeSubtitle: "Your journey to a healthier, stronger and more balanced you starts here.",
+    featTracking: "Real-time AI posture tracking",
+    featVoice: "AI voice instructor",
+    featBilingual: "English and Tamil support",
+    featFeedback: "Guided yoga practice with instant feedback",
+    heroStartBtn: "Start Your Practice",
+    kpiLabelTime: "Total Practice Time",
+    kpiSubTime: "Active guided practice",
+    kpiLabelAsanas: "Asanas Completed",
+    kpiSubAsanas: "Today's guided sequence",
+    kpiLabelSets: "Sets Completed",
+    kpiSubSets: `${PRACTICE_CONFIG.defaultTotalSets} sets per supported pose`,
+    progressHeading: "Your Progress",
+    viewAll: "View All",
+    progConsistency: "Consistency",
+    progStreak: "Practice Streak",
+    progSessions: "Sessions Completed",
+    progWeeklyLabel: "Weekly Practice Progress (seconds)",
+    daysUnit: (n) => (n === 1 ? "1 day" : `${n} days`),
+    achievementsHeading: "Achievements",
+    achievements: {
+      first: { title: "First Practice", desc: "Complete your first guided set." },
+      tadasana: { title: "Tadasana Beginner", desc: "Finish all 3 Tadasana sets." },
+      warrior1: { title: "Warrior I Beginner", desc: "Finish all 3 Warrior I sets." },
+      consistency: { title: "Consistency Champion", desc: "Reach a 3-day practice streak." }
+    },
+    unlockedLabel: "Unlocked",
+    lockedLabel: "Locked",
+    recommendedHeading: "Recommended for You",
+    recommendedPill: "Upcoming Routines",
+    recMobilityTitle: "Daily Mobility",
+    recMobilityDesc: "Gentle joint warm-ups to unlock stiffness and start the day feeling light.",
+    recFlexTitle: "Flexibility Flow",
+    recFlexDesc: "Slow stretching sequences to build comfortable range of motion over time.",
+    recStressTitle: "Stress Relief",
+    recStressDesc: "Calming restorative holds paired with unhurried breathing guidance.",
+    weeklyPlanHeading: "Weekly Practice Plan",
+    weeklyPlanPill: "Mon – Sun",
+    dayNames: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    calNoData: "Planned",
+    calSetsDone: (n) => `${n} set${n === 1 ? "" : "s"}`,
+    planStatusLocked: "Locked",
+    planStatusDone: "Completed",
+    libUnlocked: "Available",
+    libLocked: "Unlocks after Tadasana",
+    libPracticeBtn: "Practice Now",
+    notifHeading: "Notifications",
+    notifEmpty: "No new notifications.",
+    notifWarriorUnlocked: "Warrior I (Virabhadrasana I) is unlocked and ready to practice.",
+    notifSessionDone: "Today's guided yoga session is complete!",
+    notifTaVoiceFallback: "Tamil voice is unavailable on this browser; text remains in Tamil.",
+    profileHeading: "Your Profile",
+    profileSetsToday: (n) => `${n} set${n === 1 ? "" : "s"} completed today`,
+    profileGoProgress: "View Progress & Stats",
+    profileGoSettings: "Open Settings"
+  },
+  ta: {
+    sidebarSubtext: "AI யோகா பயிற்சியாளர்",
+    nav: {
+      dashboard: "முகப்பு",
+      practice: "யோகா பயிற்சி",
+      progress: "முன்னேற்றம்",
+      plan: "என் திட்டம்",
+      library: "யோகா நூலகம்",
+      settings: "அமைப்புகள்"
+    },
+    demoTitle: "டெமோ பயிற்சி தயார்",
+    demoDesc: `${PRACTICE_CONFIG.asanas.length} ஆசனங்கள் · தலா ${PRACTICE_CONFIG.defaultTotalSets} செட் · ${DEMO_SET_DURATION_SECONDS} விநாடி`,
+    welcomePill: "AI யோகா மற்றும் நலவாழ்வு",
+    welcomeHeading: "மீண்டும் வருக!",
+    welcomeSubtitle: "ஆரோக்கியமான, வலிமையான மற்றும் சமநிலையான வாழ்க்கைக்கான உங்கள் பயணம் இங்கே தொடங்குகிறது.",
+    featTracking: "நேரடி AI நிலைக் கண்காணிப்பு",
+    featVoice: "AI குரல் பயிற்சியாளர்",
+    featBilingual: "ஆங்கிலம் மற்றும் தமிழ் ஆதரவு",
+    featFeedback: "உடனடி வழிகாட்டுதலுடன் கூடிய பயிற்சி",
+    heroStartBtn: "பயிற்சியைத் தொடங்குங்கள்",
+    kpiLabelTime: "மொத்த பயிற்சி நேரம்",
+    kpiSubTime: "வழிகாட்டப்பட்ட பயிற்சி",
+    kpiLabelAsanas: "முடிந்த ஆசனங்கள்",
+    kpiSubAsanas: "இன்றைய ஆசன வரிசை",
+    kpiLabelSets: "முடிந்த செட்கள்",
+    kpiSubSets: `ஒரு ஆசனத்திற்கு ${PRACTICE_CONFIG.defaultTotalSets} செட்கள்`,
+    progressHeading: "உங்கள் முன்னேற்றம்",
+    viewAll: "அனைத்தையும் காண்க",
+    progConsistency: "தொடர்ச்சி",
+    progStreak: "தொடர் நாட்கள்",
+    progSessions: "முடிந்த அமர்வுகள்",
+    progWeeklyLabel: "வாராந்திர பயிற்சி (விநாடிகள்)",
+    daysUnit: (n) => `${n} நாட்கள்`,
+    achievementsHeading: "சாதனைகள்",
+    achievements: {
+      first: { title: "முதல் பயிற்சி", desc: "உங்கள் முதல் செட்டை முடிக்கவும்." },
+      tadasana: { title: "தாடாசன ஆரம்பநிலையாளர்", desc: "3 தாடாசன செட்களையும் முடிக்கவும்." },
+      warrior1: { title: "வீரபத்ராசன ஆரம்பநிலையாளர்", desc: "3 வீரபத்ராசன செட்களையும் முடிக்கவும்." },
+      consistency: { title: "தொடர்ச்சிச் சாதனையாளர்", desc: "தொடர்ந்து 3 நாட்கள் பயிற்சி செய்யவும்." }
+    },
+    unlockedLabel: "திறக்கப்பட்டது",
+    lockedLabel: "பூட்டப்பட்டுள்ளது",
+    recommendedHeading: "உங்களுக்கான பரிந்துரைகள்",
+    recommendedPill: "வரவிருக்கும் பயிற்சிகள்",
+    recMobilityTitle: "தினசரி அசைவுப் பயிற்சி",
+    recMobilityDesc: "உடல் விறைப்பைக் குறைக்க மென்மையான மூட்டுப் பயிற்சிகள்.",
+    recFlexTitle: "நெகிழ்வுத்தன்மை ஓட்டம்",
+    recFlexDesc: "படிப்படியாக உடல் நெகிழ்வுத்தன்மையை மேம்படுத்தும் நீட்சிப் பயிற்சிகள்.",
+    recStressTitle: "மன அழுத்த நிவாரணம்",
+    recStressDesc: "அமைதியான மூச்சுப் பயிற்சியுடன் கூடிய ஓய்வளிக்கும் நிலைகள்.",
+    weeklyPlanHeading: "வாராந்திர பயிற்சித் திட்டம்",
+    weeklyPlanPill: "திங்கள் – ஞாயிறு",
+    dayNames: ["திங்", "செவ்", "புதன்", "வியா", "வெள்", "சனி", "ஞாயி"],
+    calNoData: "திட்டமிடப்பட்டது",
+    calSetsDone: (n) => `${n} செட்`,
+    planStatusLocked: "பூட்டப்பட்டுள்ளது",
+    planStatusDone: "முடிந்தது",
+    libUnlocked: "கிடைக்கிறது",
+    libLocked: "தாடாசனத்திற்குப் பிறகு திறக்கும்",
+    libPracticeBtn: "இப்போது பயிற்சி செய்",
+    notifHeading: "அறிவிப்புகள்",
+    notifEmpty: "புதிய அறிவிப்புகள் இல்லை.",
+    notifWarriorUnlocked: "வீரபத்ராசனம் I திறக்கப்பட்டு பயிற்சிக்குத் தயாராக உள்ளது.",
+    notifSessionDone: "இன்றைய யோகா பயிற்சி முழுமையாக முடிந்துவிட்டது!",
+    notifTaVoiceFallback: "இந்த உலாவியில் தமிழ் குரல் இல்லை; திரை உரை தமிழிலேயே இருக்கும்.",
+    profileHeading: "உங்கள் சுயவிவரம்",
+    profileSetsToday: (n) => `இன்று ${n} செட்கள் முடிந்தன`,
+    profileGoProgress: "முன்னேற்றத்தைக் காண்க",
+    profileGoSettings: "அமைப்புகளைத் திறக்கவும்"
+  }
+};
+
+function dText() {
+  return DASHBOARD_I18N[currentLanguage] || DASHBOARD_I18N.en;
+}
+
+function recordDailyCompletion(addSeconds = 0, addSession = false) {
+  const key = getLocalDateKey();
+  if (!practiceState.dailyHistory || typeof practiceState.dailyHistory !== "object") {
+    practiceState.dailyHistory = {};
+  }
+  const existing = practiceState.dailyHistory[key] || { seconds: 0, sets: 0, sessions: 0 };
+  if (addSeconds > 0) {
+    existing.seconds += Math.floor(addSeconds);
+    existing.sets += 1;
+  }
+  if (addSession) {
+    existing.sessions += 1;
+    practiceState.totalCompletedSessions = (practiceState.totalCompletedSessions || 0) + 1;
+  }
+  practiceState.dailyHistory[key] = existing;
+}
+
+function getWeekDays(referenceDate = new Date()) {
+  const ref = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  const jsDay = ref.getDay(); // 0=Sun..6=Sat
+  const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+  const monday = new Date(ref);
+  monday.setDate(ref.getDate() + diffToMonday);
+
+  const todayKey = getLocalDateKey(ref);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(monday);
+    dt.setDate(monday.getDate() + i);
+    const key = getLocalDateKey(dt);
+    days.push({
+      key,
+      dayIndex: i,
+      dateNum: dt.getDate(),
+      isToday: key === todayKey
+    });
+  }
+  return days;
+}
+
+function computeProgressMetrics(dailyHistory = {}, totalCompletedSessions = 0, referenceDate = new Date()) {
+  const weekDays = getWeekDays(referenceDate);
+  let activeDaysThisWeek = 0;
+  const weekData = weekDays.map((d) => {
+    const entry = dailyHistory[d.key] || { seconds: 0, sets: 0, sessions: 0 };
+    const isActive = entry.seconds > 0 || entry.sets > 0;
+    if (isActive) activeDaysThisWeek += 1;
+    return {
+      ...d,
+      seconds: Math.max(0, Math.floor(Number(entry.seconds) || 0)),
+      sets: Math.max(0, Math.floor(Number(entry.sets) || 0)),
+      sessions: Math.max(0, Math.floor(Number(entry.sessions) || 0)),
+      isActive
+    };
+  });
+
+  const consistencyPct = Math.round((activeDaysThisWeek / 7) * 100);
+
+  // Streak: consecutive days with real activity ending today (or yesterday if today not practiced yet).
+  let streakDays = 0;
+  const cursor = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  const todayEntry = dailyHistory[getLocalDateKey(cursor)];
+  const todayActive = todayEntry && (todayEntry.seconds > 0 || todayEntry.sets > 0);
+  if (!todayActive) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  for (let i = 0; i < 365; i++) {
+    const key = getLocalDateKey(cursor);
+    const entry = dailyHistory[key];
+    if (entry && (entry.seconds > 0 || entry.sets > 0)) {
+      streakDays += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+
+  return {
+    consistencyPct,
+    streakDays,
+    totalSessions: Math.max(0, Math.floor(Number(totalCompletedSessions) || 0)),
+    activeDaysThisWeek,
+    weekData
+  };
+}
+
+function computeAchievements(completedSets, streakDays) {
+  const tDone = Math.max(0, Math.floor(Number(completedSets?.tadasana) || 0));
+  const wDone = Math.max(0, Math.floor(Number(completedSets?.warrior1) || 0));
+  const tMax = getAsanaById("tadasana").totalSets;
+  const wMax = getAsanaById("warrior1").totalSets;
+  return [
+    { id: "first", icon: "🌱", unlocked: tDone + wDone >= 1 },
+    { id: "tadasana", icon: "⛰️", unlocked: tDone >= tMax },
+    { id: "warrior1", icon: "⚔️", unlocked: wDone >= wMax },
+    { id: "consistency", icon: "🔥", unlocked: streakDays >= 3 }
+  ];
+}
+
+function setSidebarOpen(isOpen) {
+  if (!sidebar) return;
+  sidebar.classList.toggle("is-open", Boolean(isOpen));
+  if (sidebarBackdrop) sidebarBackdrop.hidden = !isOpen;
+}
+
+function closeAllTopbarMenus() {
+  if (notifMenu) notifMenu.hidden = true;
+  if (notifButton) notifButton.setAttribute("aria-expanded", "false");
+  if (profileMenu) profileMenu.hidden = true;
+  if (profileButton) profileButton.setAttribute("aria-expanded", "false");
+}
+
+function switchView(viewId) {
+  const allowed = ["dashboard", "practice", "progress", "plan", "library", "settings"];
+  const target = allowed.includes(viewId) ? viewId : "dashboard";
+  practiceState.currentView = target;
+
+  for (const viewEl of appViews) {
+    const match = viewEl.id === `view-${target}`;
+    viewEl.hidden = !match;
+    viewEl.classList.toggle("is-active", match);
+  }
+  for (const btn of navItems) {
+    btn.classList.toggle("is-active", btn.dataset.view === target);
+  }
+  if (topbarTitle) {
+    topbarTitle.textContent = dText().nav[target] || dText().nav.dashboard;
+  }
+
+  closeAllTopbarMenus();
+  setSidebarOpen(false);
+
+  if (target === "practice") {
+    requestAnimationFrame(syncCameraLayout);
+  }
+  if (typeof window.scrollTo === "function") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function renderWeeklyChart(container, weekData, dayNames) {
+  if (!container) return;
+  const maxSec = Math.max(1, ...weekData.map((d) => d.seconds));
+  container.innerHTML = weekData
+    .map((d) => {
+      const pct = d.seconds > 0 ? Math.max(10, Math.round((d.seconds / maxSec) * 100)) : 4;
+      const cls = `chart-col${d.isToday ? " is-today" : ""}${d.seconds === 0 ? " is-empty" : ""}`;
+      return (
+        `<div class="${cls}" title="${dayNames[d.dayIndex]}: ${d.seconds}s">` +
+          `<span class="chart-val">${d.seconds > 0 ? `${d.seconds}s` : "0s"}</span>` +
+          `<div class="chart-bar-track"><div class="chart-bar-fill" style="height:${pct}%"></div></div>` +
+          `<span class="chart-day">${dayNames[d.dayIndex]}</span>` +
+        `</div>`
+      );
+    })
+    .join("");
+}
+
+function renderAchievementsGrid(container, achievements, d) {
+  if (!container) return;
+  container.innerHTML = achievements
+    .map((a) => {
+      const copy = d.achievements[a.id];
+      const statusText = a.unlocked ? d.unlockedLabel : d.lockedLabel;
+      return (
+        `<article class="badge-card ${a.unlocked ? "is-unlocked" : "is-locked"}">` +
+          `<span class="badge-icon" aria-hidden="true">${a.icon}</span>` +
+          `<div class="badge-copy">` +
+            `<strong>${copy.title}</strong>` +
+            `<span>${copy.desc}</span>` +
+            `<small class="badge-state">${statusText}</small>` +
+          `</div>` +
+        `</article>`
+      );
+    })
+    .join("");
+}
+
+function renderWeeklyCalendar(container, weekData, d) {
+  if (!container) return;
+  container.innerHTML = weekData
+    .map((day) => {
+      const stateCls =
+        day.sessions > 0 ? "is-done" : day.sets > 0 ? "is-partial" : "";
+      const label = day.sets > 0 ? d.calSetsDone(day.sets) : d.calNoData;
+      return (
+        `<div class="cal-day ${day.isToday ? "is-today" : ""} ${stateCls}">` +
+          `<span class="cal-day-name">${d.dayNames[day.dayIndex]}</span>` +
+          `<strong class="cal-day-num">${day.dateNum}</strong>` +
+          `<span class="cal-day-dot" aria-hidden="true"></span>` +
+          `<small class="cal-day-meta">${label}</small>` +
+        `</div>`
+      );
+    })
+    .join("");
+}
+
+function renderNotificationsAndProfile(d, tDone, wDone) {
+  const notices = [];
+  if (practiceState.sessionCompleted) {
+    notices.push(d.notifSessionDone);
+  } else if (isAsanaUnlocked("warrior1") && wDone === 0) {
+    notices.push(d.notifWarriorUnlocked);
+  }
+  if (currentLanguage === "ta" && voiceSupported && voiceState.enabled) {
+    const voices = getAvailableVoices();
+    const chosen = selectVoiceForLanguage(voices, "ta");
+    if (voices.length > 0 && !chosen.isPreferred) {
+      notices.push(d.notifTaVoiceFallback);
+    }
+  }
+  if (notifDot) notifDot.hidden = notices.length === 0;
+  if (notifList) {
+    notifList.innerHTML =
+      notices.length > 0
+        ? notices.map((msg) => `<li>${msg}</li>`).join("")
+        : `<li>${d.notifEmpty}</li>`;
+  }
+  if (profileMenuStats) {
+    const todayEntry = practiceState.dailyHistory?.[getLocalDateKey()];
+    const setsToday = todayEntry ? todayEntry.sets : tDone + wDone;
+    profileMenuStats.textContent = d.profileSetsToday(setsToday);
+  }
+}
+
+function renderWellnessDashboard() {
+  const d = dText();
+  const tadasana = getAsanaById("tadasana");
+  const warrior1 = getAsanaById("warrior1");
+  const tDone = practiceState.completedSets.tadasana;
+  const wDone = practiceState.completedSets.warrior1;
+  const asanasDone = (tDone >= tadasana.totalSets ? 1 : 0) + (wDone >= warrior1.totalSets ? 1 : 0);
+  const totalSetsDone = tDone + wDone;
+  const totalSetsTarget = tadasana.totalSets + warrior1.totalSets;
+
+  if (kpiTotalTime) kpiTotalTime.textContent = formatSessionTime(practiceState.totalPracticeSeconds * 1000);
+  if (kpiAsanasDone) kpiAsanasDone.textContent = `${asanasDone} / ${PRACTICE_CONFIG.asanas.length}`;
+  if (kpiSetsDone) kpiSetsDone.textContent = `${totalSetsDone} / ${totalSetsTarget}`;
+
+  const metrics = computeProgressMetrics(
+    practiceState.dailyHistory,
+    practiceState.totalCompletedSessions
+  );
+  const streakLabel = d.daysUnit(metrics.streakDays);
+
+  if (progConsistencyVal) progConsistencyVal.textContent = `${metrics.consistencyPct}%`;
+  if (progStreakVal) progStreakVal.textContent = streakLabel;
+  if (progSessionsVal) progSessionsVal.textContent = String(metrics.totalSessions);
+  if (pvConsistencyVal) pvConsistencyVal.textContent = `${metrics.consistencyPct}%`;
+  if (pvStreakVal) pvStreakVal.textContent = streakLabel;
+  if (pvSessionsVal) pvSessionsVal.textContent = String(metrics.totalSessions);
+
+  renderWeeklyChart(dashWeeklyChart, metrics.weekData, d.dayNames);
+  renderWeeklyChart(pvWeeklyChart, metrics.weekData, d.dayNames);
+
+  const achievements = computeAchievements(practiceState.completedSets, metrics.streakDays);
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  if (achievementsCountBadge) {
+    achievementsCountBadge.textContent = `${unlockedCount} / ${achievements.length}`;
+  }
+  renderAchievementsGrid(dashAchievementsGrid, achievements, d);
+  renderAchievementsGrid(pvAchievementsGrid, achievements, d);
+
+  renderWeeklyCalendar(dashWeeklyCalendar, metrics.weekData, d);
+  renderWeeklyCalendar(pvWeeklyCalendar, metrics.weekData, d);
+
+  // Plan & Library dynamic lock/completion states
+  if (planStatusTadasana) {
+    planStatusTadasana.textContent =
+      tDone >= tadasana.totalSets ? d.planStatusDone : `${tDone} / ${tadasana.totalSets}`;
+  }
+  const wUnlocked = isAsanaUnlocked("warrior1");
+  if (planStatusWarrior1) {
+    planStatusWarrior1.textContent = !wUnlocked
+      ? d.planStatusLocked
+      : wDone >= warrior1.totalSets
+        ? d.planStatusDone
+        : `${wDone} / ${warrior1.totalSets}`;
+  }
+  if (libWarrior1Badge) {
+    libWarrior1Badge.textContent = wUnlocked ? d.libUnlocked : d.libLocked;
+    libWarrior1Badge.className = `asana-status-badge ${wUnlocked ? "status-ready" : "status-locked"}`;
+  }
+  if (libWarrior1Btn) {
+    libWarrior1Btn.disabled = !wUnlocked;
+    libWarrior1Btn.textContent = wUnlocked ? d.libPracticeBtn : d.lockedLabel;
+  }
+
+  renderNotificationsAndProfile(d, tDone, wDone);
+}
+
+function applyDashboardLanguage() {
+  const d = dText();
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  setText("sidebarSubtext", d.sidebarSubtext);
+  setText("navLabelDashboard", d.nav.dashboard);
+  setText("navLabelPractice", d.nav.practice);
+  setText("navLabelProgress", d.nav.progress);
+  setText("navLabelPlan", d.nav.plan);
+  setText("navLabelLibrary", d.nav.library);
+  setText("navLabelSettings", d.nav.settings);
+  setText("sidebarDemoTitle", d.demoTitle);
+  setText("sidebarDemoDesc", d.demoDesc);
+  if (topbarTitle) {
+    topbarTitle.textContent = d.nav[practiceState.currentView] || d.nav.dashboard;
+  }
+
+  setText("welcomePill", d.welcomePill);
+  setText("welcomeHeading", d.welcomeHeading);
+  setText("welcomeSubtitle", d.welcomeSubtitle);
+  setText("featTracking", d.featTracking);
+  setText("featVoice", d.featVoice);
+  setText("featBilingual", d.featBilingual);
+  setText("featFeedback", d.featFeedback);
+  setText("heroStartBtnText", d.heroStartBtn);
+
+  setText("kpiLabelTime", d.kpiLabelTime);
+  setText("kpiSubTime", d.kpiSubTime);
+  setText("kpiLabelAsanas", d.kpiLabelAsanas);
+  setText("kpiSubAsanas", d.kpiSubAsanas);
+  setText("kpiLabelSets", d.kpiLabelSets);
+  setText("kpiSubSets", d.kpiSubSets);
+
+  setText("dashProgressHeading", d.progressHeading);
+  setText("dashProgressMore", d.viewAll);
+  setText("progLabelConsistency", d.progConsistency);
+  setText("progLabelStreak", d.progStreak);
+  setText("progLabelSessions", d.progSessions);
+  setText("progWeeklyLabel", d.progWeeklyLabel);
+  setText("dashAchievementsHeading", d.achievementsHeading);
+
+  setText("recommendedHeading", d.recommendedHeading);
+  setText("recommendedPill", d.recommendedPill);
+  setText("recMobilityTitle", d.recMobilityTitle);
+  setText("recMobilityDesc", d.recMobilityDesc);
+  setText("recFlexTitle", d.recFlexTitle);
+  setText("recFlexDesc", d.recFlexDesc);
+  setText("recStressTitle", d.recStressTitle);
+  setText("recStressDesc", d.recStressDesc);
+
+  setText("weeklyPlanHeading", d.weeklyPlanHeading);
+  setText("weeklyPlanPill", d.weeklyPlanPill);
+
+  setText("notifMenuHeading", d.notifHeading);
+  setText("profileMenuHeading", d.profileHeading);
+  setText("profileGoProgress", d.profileGoProgress);
+  setText("profileGoSettings", d.profileGoSettings);
+}
+
+function initWellnessDashboardEvents() {
+  for (const btn of navItems) {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  }
+  document.querySelectorAll("[data-goto-view]").forEach((el) => {
+    el.addEventListener("click", () => switchView(el.dataset.gotoView));
+  });
+  document.querySelectorAll('[data-action="start-tadasana"]').forEach((el) => {
+    el.addEventListener("click", () => startGuidedAsana("tadasana"));
+  });
+  document.querySelectorAll('[data-action="start-warrior1"]').forEach((el) => {
+    el.addEventListener("click", () => {
+      if (isAsanaUnlocked("warrior1")) startGuidedAsana("warrior1");
+    });
+  });
+
+  if (heroStartBtn) {
+    heroStartBtn.addEventListener("click", () => {
+      if (practiceState.phase === "paused" && practiceState.activeAsanaId) {
+        switchView("practice");
+        resumeGuidedSet();
+      } else if (practiceState.phase !== "idle" && practiceState.activeAsanaId) {
+        switchView("practice");
+      } else if (isAsanaUnlocked("warrior1") && practiceState.completedSets.tadasana >= getAsanaById("tadasana").totalSets && practiceState.completedSets.warrior1 < getAsanaById("warrior1").totalSets) {
+        startGuidedAsana("warrior1");
+      } else {
+        startGuidedAsana("tadasana");
+      }
+    });
+  }
+
+  // Clicking anywhere on an unlocked pose card (outside its button) opens that practice flow.
+  for (const asana of PRACTICE_CONFIG.asanas) {
+    const card = document.getElementById(`card-${asana.id}`);
+    if (!card) continue;
+    card.addEventListener("click", (event) => {
+      if (event.target.closest("button")) return;
+      if (isAsanaUnlocked(asana.id)) startGuidedAsana(asana.id);
+    });
+  }
+
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener("click", () => setSidebarOpen(true));
+  }
+  if (sidebarCloseBtn) {
+    sidebarCloseBtn.addEventListener("click", () => setSidebarOpen(false));
+  }
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+  }
+
+  if (notifButton && notifMenu) {
+    notifButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = notifMenu.hidden;
+      closeAllTopbarMenus();
+      notifMenu.hidden = !willOpen;
+      notifButton.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+  if (profileButton && profileMenu) {
+    profileButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = profileMenu.hidden;
+      closeAllTopbarMenus();
+      profileMenu.hidden = !willOpen;
+      profileButton.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".dropdown-wrap")) {
+      closeAllTopbarMenus();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !sessionState.isTrainerMode) {
+      closeAllTopbarMenus();
+      setSidebarOpen(false);
+    }
+  });
+}
+
 video.addEventListener("loadedmetadata", syncCameraLayout);
 video.addEventListener("resize", syncCameraLayout);
 window.addEventListener("resize", syncCameraLayout);
@@ -4116,6 +4811,20 @@ if (languageSelect) {
 if (toolbarLanguageSelect) {
   toolbarLanguageSelect.addEventListener("change", (event) => applyLanguage(event.target.value, true));
 }
+if (settingsLanguageSelect) {
+  settingsLanguageSelect.addEventListener("change", (event) => applyLanguage(event.target.value, true));
+}
+if (settingsVoiceToggle) {
+  settingsVoiceToggle.addEventListener("click", toggleVoiceFeedback);
+}
+if (settingsResetBtn) {
+  settingsResetBtn.addEventListener("click", resetAllPracticeProgress);
+}
+
+// ---------- Wellness Dashboard Navigation, Real Metrics & UI Wiring ----------
+if (typeof initWellnessDashboardEvents === "function") {
+  initWellnessDashboardEvents();
+}
 
 if (voiceSupported && typeof window.speechSynthesis.addEventListener === "function") {
   window.speechSynthesis.addEventListener("voiceschanged", updateVoiceUI);
@@ -4128,3 +4837,4 @@ initSetupInstructions();
 renderSessionTimer();
 loadPracticeProgress();
 applyLanguage(currentLanguage, false);
+if (typeof switchView === "function") switchView(practiceState.currentView || "dashboard");
