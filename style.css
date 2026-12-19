@@ -16,6 +16,48 @@ body {
   text-align: center;
 }
 
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  text-align: left;
+}
+
+.brand-group {
+  flex: 1 1 240px;
+}
+
+.language-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.language-label {
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #3f5246;
+}
+
+.language-select {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #bfd1c6;
+  background: #ffffff;
+  color: #20352b;
+  font-size: 0.92rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.language-select-compact {
+  min-height: 40px;
+  font-size: 0.86rem;
+}
+
 header h1 {
   color: #28734d;
   letter-spacing: 2px;
@@ -27,6 +69,425 @@ header p {
   margin: 0;
   color: #65766a;
   font-size: 0.98rem;
+}
+
+/* ---------- Milestone 4: Today's Practice Dashboard ---------- */
+.practice-dashboard {
+  margin-top: 18px;
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px #00000012;
+  text-align: left;
+}
+
+.practice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.practice-header h2 {
+  margin: 0 0 4px;
+  color: #20352b;
+  font-size: clamp(1.2rem, 3vw, 1.45rem);
+}
+
+.practice-summary-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #5c6e63;
+}
+
+.asana-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.asana-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f8faf8;
+  border: 2px solid #d5e2da;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.asana-card.is-active {
+  border-color: #28734d;
+  background: #eef7f1;
+}
+
+.asana-card.is-completed {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.asana-card.is-locked {
+  opacity: 0.72;
+  background: #f3f5f4;
+  border-style: dashed;
+  border-color: #c2ccc6;
+}
+
+.asana-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.asana-order {
+  font-size: 0.74rem;
+  font-weight: bold;
+  letter-spacing: 0.7px;
+  color: #4b5d52;
+}
+
+.asana-status-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.asana-status-badge.status-ready {
+  background: #dcf7e6;
+  color: #166534;
+}
+
+.asana-status-badge.status-progress {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.asana-status-badge.status-locked {
+  background: #e2e8e4;
+  color: #55645b;
+}
+
+.asana-status-badge.status-completed {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.asana-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #20352b;
+}
+
+.asana-subtitle {
+  margin: -4px 0 0;
+  font-size: 0.85rem;
+  color: #65766a;
+}
+
+.asana-meta {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.88rem;
+  color: #2c4639;
+}
+
+.asana-progress-wrap {
+  margin-top: 4px;
+}
+
+.asana-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: bold;
+  color: #3f5246;
+  margin-bottom: 5px;
+}
+
+.asana-progress-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.asana-progress-dots span {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #dbe4de;
+  transition: background-color 0.2s ease;
+}
+
+.asana-progress-dots span.is-done {
+  background: #22c55e;
+}
+
+.asana-progress-dots span.is-current {
+  background: #2563eb;
+}
+
+.asana-monitor-note {
+  margin: 2px 0 4px;
+  font-size: 0.78rem;
+  font-weight: bold;
+}
+
+.monitor-live {
+  color: #166534;
+}
+
+.monitor-pending {
+  color: #8f5a00;
+}
+
+.asana-btn {
+  margin-top: auto;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 16px;
+  font-size: 0.95rem;
+}
+
+.completion-card {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 12px;
+  background: #ecfdf3;
+  border: 2px solid #22c55e;
+  text-align: center;
+}
+
+.completion-card h3 {
+  margin: 0 0 12px;
+  color: #166534;
+  font-size: clamp(1.1rem, 2.6vw, 1.35rem);
+}
+
+.completion-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.completion-stat {
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: #4b5d52;
+  font-weight: bold;
+}
+
+.stat-value {
+  font-size: 1rem;
+  font-weight: bold;
+  color: #20352b;
+}
+
+.status-complete-text {
+  color: #166534;
+}
+
+/* ---------- Guided Set Practice HUD ---------- */
+.practice-hud {
+  max-width: 1040px;
+  margin: 0 auto 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #eef6f0;
+  border: 2px solid #9bd3b2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+}
+
+.practice-hud.phase-rest {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.practice-hud.phase-paused {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.practice-hud.phase-getting_ready {
+  background: #f5f3ff;
+  border-color: #a78bfa;
+}
+
+.hud-ready-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.hud-ready-track {
+  flex: 1;
+  max-width: 240px;
+  height: 10px;
+  border-radius: 999px;
+  background: #ddd6fe;
+  overflow: hidden;
+}
+
+.hud-ready-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #7c3aed;
+  transition: width 0.12s linear;
+}
+
+.hud-ready-text {
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #5b21b6;
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-fallback-note {
+  color: #8f5a00;
+  font-weight: bold;
+}
+
+.practice-hud.phase-completed {
+  background: #ecfdf3;
+  border-color: #22c55e;
+}
+
+.hud-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hud-asana-name {
+  font-size: 1.05rem;
+  font-weight: bold;
+  color: #20352b;
+}
+
+.hud-set-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #28734d;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.hud-monitor-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: bold;
+}
+
+.hud-monitor-badge.state-monitoring {
+  background: #dcf7e6;
+  color: #166534;
+}
+
+.hud-monitor-badge.state-monitoring-paused {
+  background: #e4ebe6;
+  color: #4b5d52;
+}
+
+.hud-monitor-badge.state-monitoring-pending {
+  background: #fff3d6;
+  color: #8f5a00;
+}
+
+.hud-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.hud-progress-row .asana-progress-dots {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.hud-completed-label {
+  font-size: 0.82rem;
+  font-weight: bold;
+  color: #3f5246;
+}
+
+.hud-message {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  font-weight: bold;
+  color: #2c4639;
+}
+
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #d5e2da;
+}
+
+.hud-timer-label {
+  font-size: 0.72rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #5c6e63;
+}
+
+.hud-countdown {
+  font-family: "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.7rem, 3.2vw, 2.2rem);
+  font-weight: bold;
+  color: #166534;
+  line-height: 1.1;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-continue {
+  background: #16a34a;
+  color: #ffffff;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 0.95rem;
+}
+
+.btn-continue:hover:not(:disabled) {
+  background: #15803d;
 }
 
 .trainer {
@@ -105,6 +566,57 @@ header p {
 
 .pose-steps li + li {
   margin-top: 0;
+}
+
+.warrior1-instructions {
+  grid-column: 1 / -1;
+  background: #f0f8f4;
+  border-color: #b7dec6;
+}
+
+.warrior1-instructions .instructions-title {
+  color: #1d593b;
+}
+
+.warrior1-guide-layout {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.warrior1-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.warrior1-svg {
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: 1px solid #cce3d4;
+  border-radius: 12px;
+}
+
+.warrior1-caption {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  color: #2c4639;
+}
+
+.warrior1-steps {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 18px;
+}
+
+.warrior1-limit-note {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  color: #5b6d62;
+  font-style: italic;
 }
 
 .status-panel {
@@ -493,6 +1005,72 @@ canvas {
   color: #6d7e73;
 }
 
+.w1-diagnostics-panel {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f0f7ff;
+  border: 1px solid #bfdbfe;
+  text-align: left;
+}
+
+.w1-diag-title {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #1e40af;
+}
+
+.w1-diag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  font-size: 0.78rem;
+  color: #1f2937;
+}
+
+.diag-val.state-pass {
+  color: #166534;
+}
+
+.diag-val.state-attention {
+  color: #b91c1c;
+}
+
+.diag-val.state-paused {
+  color: #4b5d52;
+}
+
+body.trainer-mode-active .w1-diagnostics-panel {
+  background: #17273b;
+  border-color: #3b82f6;
+}
+
+body.trainer-mode-active .w1-diag-title {
+  color: #93c5fd;
+}
+
+body.trainer-mode-active .w1-diag-list {
+  color: #e2e8f0;
+  font-size: 0.88rem;
+}
+
+body.trainer-mode-active .diag-val.state-pass {
+  color: #4ade80;
+}
+
+body.trainer-mode-active .diag-val.state-attention {
+  color: #f87171;
+}
+
+body.trainer-mode-active .diag-val.state-paused {
+  color: #cbd5e1;
+}
+
 .coaching-box {
   padding: 11px 12px;
   border-radius: 10px;
@@ -760,6 +1338,7 @@ body.trainer-mode-active .app {
 
 body.trainer-mode-active header,
 body.trainer-mode-active footer,
+body.trainer-mode-active .practice-dashboard,
 body.trainer-mode-active .trainer-header,
 body.trainer-mode-active .info-grid,
 body.trainer-mode-active .status-panel,
@@ -799,6 +1378,71 @@ body.trainer-mode-active .trainer-toolbar {
 body.trainer-mode-active .toolbar-title-group,
 body.trainer-mode-active #exitTrainerButton {
   display: flex;
+}
+
+body.trainer-mode-active .practice-hud {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 10px 16px;
+  background: #16241e;
+  border-color: #2f4b3f;
+  flex-shrink: 0;
+}
+
+body.trainer-mode-active .practice-hud.phase-rest {
+  background: #13253a;
+  border-color: #3b82f6;
+}
+
+body.trainer-mode-active .practice-hud.phase-paused {
+  background: #2f2612;
+  border-color: #f59e0b;
+}
+
+body.trainer-mode-active .practice-hud.phase-getting_ready {
+  background: #23193b;
+  border-color: #8b5cf6;
+}
+
+body.trainer-mode-active .hud-ready-track {
+  background: #3b2d63;
+}
+
+body.trainer-mode-active .hud-ready-fill {
+  background: #a78bfa;
+}
+
+body.trainer-mode-active .hud-ready-text {
+  color: #ddd6fe;
+}
+
+body.trainer-mode-active .practice-hud.phase-completed {
+  background: #133120;
+  border-color: #22c55e;
+}
+
+body.trainer-mode-active .hud-asana-name,
+body.trainer-mode-active .hud-message {
+  color: #eef6f0;
+}
+
+body.trainer-mode-active .hud-completed-label {
+  color: #b7ccc0;
+}
+
+body.trainer-mode-active .hud-center {
+  background: #0f1b16;
+  border-color: #2f4b3f;
+}
+
+body.trainer-mode-active .hud-timer-label {
+  color: #9db7a8;
+}
+
+body.trainer-mode-active .hud-countdown {
+  color: #4ade80;
+  font-size: clamp(2rem, 4vw, 2.8rem);
 }
 
 body.trainer-mode-active #exitTrainerButton {
@@ -853,10 +1497,10 @@ body.trainer-mode-active .camera-stage {
 }
 
 body.trainer-mode-active .camera-box {
-  width: min(100%, calc((100vh - 130px) * var(--cam-ratio)));
-  width: min(100%, calc((100dvh - 130px) * var(--cam-ratio)));
-  max-height: calc(100vh - 130px);
-  max-height: calc(100dvh - 130px);
+  width: min(100%, calc((100vh - 220px) * var(--cam-ratio)));
+  width: min(100%, calc((100dvh - 220px) * var(--cam-ratio)));
+  max-height: calc(100vh - 220px);
+  max-height: calc(100dvh - 220px);
   border-width: 3px;
 }
 
@@ -1017,6 +1661,25 @@ footer {
 }
 
 @media (max-width: 900px) {
+  .asana-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .completion-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .practice-hud {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .hud-meta-row,
+  .hud-progress-row,
+  .hud-actions {
+    justify-content: center;
+  }
+
   .workspace-grid {
     grid-template-columns: 1fr;
   }
@@ -1051,6 +1714,15 @@ footer {
 }
 
 @media (max-width: 640px) {
+  .app-header {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .language-switcher {
+    justify-content: center;
+  }
+
   .app {
     width: 95%;
     margin: 14px auto;
@@ -1077,6 +1749,15 @@ footer {
 
   .pose-steps {
     grid-template-columns: 1fr;
+  }
+
+  .warrior1-guide-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .warrior1-steps-col {
+    width: 100%;
   }
 
   .status-panel {
