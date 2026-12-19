@@ -1,0 +1,85 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f7f2;
+  color: #20352b;
+}
+
+.app {
+  width: min(900px, 92%);
+  margin: 35px auto;
+  text-align: center;
+}
+
+header h1 {
+  color: #28734d;
+  letter-spacing: 2px;
+  margin-bottom: 5px;
+}
+
+header p {
+  color: #65766a;
+}
+
+.trainer {
+  margin-top: 30px;
+  padding: 24px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px #00000012;
+}
+
+#status {
+  color: #65766a;
+  font-weight: bold;
+}
+
+.camera-box {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 20px auto;
+  background: #17231d;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+
+video,
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+button {
+  background: #28734d;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 24px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d593b;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+footer {
+  margin-top: 20px;
+  color: #829087;
+  font-size: 13px;
+}

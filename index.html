@@ -1,0 +1,36 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YOGAMITRA AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>YOGAMITRA AI</h1>
+      <p>Your personal AI yoga posture coach</p>
+    </header>
+
+    <section class="trainer">
+      <h2>Tadasana – Mountain Pose</h2>
+      <p id="status">Camera is not started.</p>
+
+      <div class="camera-box">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="output"></canvas>
+      </div>
+
+      <button id="startButton">Start Camera & Pose Tracking</button>
+    </section>
+
+    <footer>
+      <p>AI-powered posture feedback prototype</p>
+    </footer>
+  </main>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
