@@ -1,29 +1,72 @@
-
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YOGAMITRA AI</title>
+  <title>YOGABUDDY AI</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="app">
     <header>
-      <h1>YOGAMITRA AI</h1>
+      <h1>YOGABUDDY AI</h1>
       <p>Your personal AI yoga posture coach</p>
     </header>
 
     <section class="trainer">
-      <h2>Tadasana – Mountain Pose</h2>
-      <p id="status">Camera is not started.</p>
-
-      <div class="camera-box">
-        <video id="webcam" autoplay playsinline muted></video>
-        <canvas id="output"></canvas>
+      <div class="trainer-header">
+        <h2>Tadasana – Mountain Pose</h2>
+        <p id="status">Camera is not started.</p>
       </div>
 
-      <button id="startButton">Start Camera & Pose Tracking</button>
+      <div class="instructions" role="note" aria-label="Full-body positioning instructions">
+        <p class="instructions-title">Full-Body Setup</p>
+        <ul>
+          <li>Step back about <strong>6–8 feet (2–2.5 m)</strong> so your entire body fits in the frame.</li>
+          <li>Keep your <strong>head, shoulders, hips, knees, ankles, and feet</strong> fully visible.</li>
+          <li>Place your device at chest or waist height in a well-lit space.</li>
+        </ul>
+      </div>
+
+      <div class="status-panel" aria-live="polite">
+        <div class="body-status-row">
+          <span class="status-label">Body Detection:</span>
+          <span id="bodyStatus" class="body-badge state-idle">Waiting for camera</span>
+        </div>
+        <p id="bodyMessage" class="body-message">
+          Start the camera and step back until your full body is visible from head to feet.
+        </p>
+        <ul class="landmark-checklist" aria-label="Visible body regions">
+          <li data-region="head" class="landmark-chip">Head</li>
+          <li data-region="shoulders" class="landmark-chip">Shoulders</li>
+          <li data-region="hips" class="landmark-chip">Hips</li>
+          <li data-region="knees" class="landmark-chip">Knees</li>
+          <li data-region="ankles" class="landmark-chip">Ankles</li>
+          <li data-region="feet" class="landmark-chip">Feet</li>
+        </ul>
+        </div>
+
+
+      <div class="camera-stage">
+        <div id="cameraBox" class="camera-box">
+          <div id="cameraPlaceholder" class="camera-placeholder">
+            <span class="placeholder-icon" aria-hidden="true">🧍</span>
+            <p>Full-body camera preview</p>
+            <small>Frame your head to feet inside the view</small>
+          </div>
+          <video id="webcam" autoplay playsinline muted></video>
+          <canvas id="output"></canvas>
+          <div class="frame-guide" aria-hidden="true">
+            <span class="corner top-left"></span>
+            <span class="corner top-right"></span>
+            <span class="corner bottom-left"></span>
+            <span class="corner bottom-right"></span>
+          </div>
+        </div>
+      </div>
+
+      <button id="startButton">Start Camera &amp; Pose Tracking</button>
     </section>
 
     <footer>

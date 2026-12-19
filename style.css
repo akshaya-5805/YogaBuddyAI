@@ -1,5 +1,5 @@
-
 * {
+
   box-sizing: border-box;
 }
 
@@ -8,46 +8,245 @@ body {
   font-family: Arial, sans-serif;
   background: #f3f7f2;
   color: #20352b;
+  min-height: 100vh;
 }
 
 .app {
-  width: min(900px, 92%);
-  margin: 35px auto;
+  width: min(960px, 94%);
+  margin: 24px auto;
   text-align: center;
 }
 
 header h1 {
   color: #28734d;
   letter-spacing: 2px;
-  margin-bottom: 5px;
+  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
 }
 
 header p {
+  margin: 0;
   color: #65766a;
+  font-size: 0.98rem;
 }
 
 .trainer {
-  margin-top: 30px;
-  padding: 24px;
-  background: white;
+  margin-top: 20px;
+  padding: 20px;
+  background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 5px 20px #00000012;
 }
 
+.trainer-header h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.15rem, 3vw, 1.4rem);
+}
+
 #status {
+  margin: 0 0 14px;
   color: #65766a;
   font-weight: bold;
+  font-size: 0.95rem;
+}
+.instructions {
+  max-width: 720px;
+  margin: 0 auto 14px;
+  padding: 12px 16px;
+  text-align: left;
+  background: #eef6f0;
+  border: 1px solid #cce3d4;
+  border-radius: 10px;
+}
+
+.instructions-title {
+  margin: 0 0 6px;
+  font-size: 0.88rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #28734d;
+}
+
+.instructions ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #2c4639;
+}
+
+.instructions li + li {
+  margin-top: 3px;
+}
+
+.status-panel {
+  max-width: 720px;
+  margin: 0 auto 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8faf8;
+  border: 1px solid #dfe8e2;
+}
+.body-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-label {
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #3f5246;
+}
+
+.body-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.body-badge.state-idle {
+  background: #e4ebe6;
+  color: #4b5d52;
+}
+
+.body-badge.state-none {
+  background: #fde8e8;
+  color: #a61b1b;
+}
+
+.body-badge.state-partial {
+  background: #fff3d6;
+  color: #8f5a00;
+}
+.body-badge.state-full {
+  background: #dcf7e6;
+  color: #166534;
+}
+
+.body-message {
+  margin: 8px 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #36493e;
+  min-height: 1.4em;
+}
+
+.body-message.state-none {
+  color: #9b1c1c;
+}
+
+.body-message.state-partial {
+  color: #7c4d00;
+}
+
+.body-message.state-full {
+  color: #166534;
+}
+
+.landmark-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.landmark-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  background: #e8eeea;
+  color: #5b6d62;
+  border: 1px solid #d4dfd7;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.landmark-chip.is-visible {
+  background: #dcf7e6;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.landmark-chip.is-missing {
+  background: #fff3d6;
+  color: #8f5a00;
+  border-color: #fcd34d;
+}
+
+.camera-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 16px auto;
 }
 
 .camera-box {
+  --cam-ratio: 1.3333;
   position: relative;
-  width: 100%;
-  max-width: 640px;
-  margin: 20px auto;
+  width: min(100%, 720px, calc(62vh * var(--cam-ratio)));
+  width: min(100%, 720px, calc(62svh * var(--cam-ratio)));
+  aspect-ratio: 4 / 3;
+  max-height: 62vh;
+  max-height: 62svh;
   background: #17231d;
   border-radius: 12px;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
+  border: 2px solid #2b3f35;
+  transition: border-color 0.2s ease;
+}
+
+.camera-box.state-full {
+  border-color: #36e27b;
+}
+
+.camera-box.state-partial {
+  border-color: #f5b942;
+}
+
+.camera-box.state-none {
+  border-color: #e05d5d;
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  color: #c8d8ce;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.camera-box.is-active .camera-placeholder {
+  display: none;
+}
+
+.placeholder-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.camera-placeholder p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: bold;
+}
+.camera-placeholder small {
+  color: #93aa9c;
+  font-size: 0.85rem;
 }
 
 video,
@@ -56,30 +255,134 @@ canvas {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+}
+
+#webcam {
+  z-index: 2;
+}
+
+#output {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.frame-guide {
+  position: absolute;
+  inset: 10px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+}
+.corner.top-left {
+  top: 0;
+  left: 0;
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: 6px;
+}
+
+.corner.top-right {
+  top: 0;
+  right: 0;
+  border-left: none;
+  border-bottom: none;
+  border-top-right-radius: 6px;
+}
+
+.corner.bottom-left {
+  bottom: 0;
+  left: 0;
+  border-right: none;
+  border-top: none;
+  border-bottom-left-radius: 6px;
+}
+
+.corner.bottom-right {
+  bottom: 0;
+  right: 0;
+  border-left: none;
+  border-top: none;
+  border-bottom-right-radius: 6px;
 }
 
 button {
   background: #28734d;
-  color: white;
+  color: #ffffff;
   border: none;
   border-radius: 8px;
   padding: 14px 24px;
+  min-height: 48px;
   font-size: 16px;
+  font-weight: bold;
   cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background: #1d593b;
 }
 
 button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  opacity: 0.65;
+  cursor: default;
 }
 
 footer {
-  margin-top: 20px;
+  margin-top: 18px;
   color: #829087;
   font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .app {
+    width: 95%;
+    margin: 14px auto;
+  }
+
+  .trainer {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .instructions {
+    padding: 10px 12px;
+  }
+
+  .instructions ul {
+    font-size: 0.85rem;
+  }
+
+  .status-panel {
+    padding: 10px 10px;
+  }
+
+  .camera-box {
+    width: min(100%, calc(58vh * var(--cam-ratio)));
+    width: min(100%, calc(58svh * var(--cam-ratio)));
+    max-height: 58vh;
+    max-height: 58svh;
+  }
+
+  button {
+    width: 100%;
+    padding: 13px 16px;
+    font-size: 15px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .camera-box {
+    width: min(100%, calc(64vh * var(--cam-ratio)));
+    width: min(100%, calc(64svh * var(--cam-ratio)));
+    max-height: 64vh;
+    max-height: 64svh;
+  }
 }
