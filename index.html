@@ -934,8 +934,12 @@
                 Welcome to a calm, unhurried space created for comfortable movement, gentle flexibility, joint mobility, and steady balance. Move at your own pace and choose the support that feels best for you.
               </p>
               <p id="seniorHeroReassure" class="senior-hero-note">
-                No competition, no rushing, and no camera monitoring yet — simply pick your preferred style below.
+                Enjoy gentle, guided yoga sessions with supportive instructions. Move comfortably at your own pace and let your trainer guide you through each exercise.
               </p>
+              <button type="button" id="seniorStartTrainerModeBtn" class="senior-hero-cta-btn">
+                <span id="seniorStartTrainerModeBtnText">Start Trainer Mode</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
             </div>
             <div class="senior-hero-art" aria-hidden="true">
               <svg viewBox="0 0 240 200" fill="none">
@@ -1092,6 +1096,17 @@
           </section>
 
           <!-- Active Camera-Based Senior Yoga Trainer Session -->
+          <div id="seniorTrainerModeHeader" class="senior-trainer-mode-header" hidden>
+            <button type="button" id="seniorTrainerBackBtn" class="senior-back-btn">
+              <span aria-hidden="true">&larr;</span>
+              <span id="seniorTrainerBackBtnText">Back to Gentle Yoga for Seniors</span>
+            </button>
+            <div class="senior-trainer-mode-pills" role="group" aria-label="Choose senior yoga mode">
+              <button type="button" id="seniorTmChairBtn" class="senior-tm-pill-btn" data-tm-mode="chair" aria-pressed="false">Chair-Based Yoga</button>
+              <button type="button" id="seniorTmStandingBtn" class="senior-tm-pill-btn" data-tm-mode="standing" aria-pressed="false">Supported Standing Yoga</button>
+            </div>
+          </div>
+
           <section id="seniorSessionPanel" class="panel-card senior-session-panel" hidden aria-label="Guided Senior Yoga camera session">
             <div class="senior-session-header">
               <div>
