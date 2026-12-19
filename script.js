@@ -5132,32 +5132,36 @@ function initSeniorYogaEvents() {
 const SENIOR_TARGET_REPS_STORAGE_KEY = "yogabuddy_senior_target_reps_v1";
 
 const SENIOR_EXERCISE_CONFIG = {
-  minLandmarkVisibility: 0.48,
-  voiceCooldownMs: 4200,
+  minLandmarkVisibility: 0.5,
+  voiceCooldownMs: 6000,
+  voiceTransitionGapMs: 1200,
   defaultTargetReps: 5,
   allowedTargetReps: [3, 5, 8, 10, 12],
   armRaise: {
     // Wrist elevation relative to shoulder, normalized by shoulder width.
     // Positive = wrist above shoulder; negative = wrist below shoulder.
-    // Configurable gentle thresholds with hysteresis to avoid partial/double counts.
     loweredRatio: -0.58,
     raisingRatio: -0.40,
-    raisedRatio: -0.08,
+    raisedRatio: -0.10,
     releaseRatio: -0.18,
+    maxArmDiffRatio: 0.28,
+    maxShoulderTiltDeg: 12,
     minRaisedFrames: 2,
     minLoweredFrames: 2,
-    maxTorsoLeanDeg: 22,
+    maxTorsoLeanDeg: 18,
     maxStabilitySpread: 0.14,
     smoothingFrames: 4
   },
   heelRaise: {
     // Baseline-relative ankle/heel vertical lift normalized by hip-to-ankle span.
-    minLiftRatio: 0.034,
+    minLiftRatio: 0.036,
     raisedHoldRatio: 0.024,
     loweredRatio: 0.014,
+    minKneeAngleDeg: 155,
+    maxShoulderTiltDeg: 12,
     minRaisedFrames: 2,
     minLoweredFrames: 2,
-    maxTorsoLeanDeg: 20,
+    maxTorsoLeanDeg: 16,
     maxStabilitySpread: 0.022,
     baselineFrames: 10,
     smoothingFrames: 4
@@ -5194,9 +5198,9 @@ const SENIOR_TRAINER_I18N = {
     instructionsTitle: "How to do this exercise gently",
     miniSafetyTitle: "Safety Reminder",
     miniSafetyText: "This is not medical supervision. Stop immediately if you feel pain, dizziness, or breathlessness. Use a sturdy, non-rolling chair or solid nearby support. The camera cannot verify whether you are holding the chair, detect falls, or monitor vital signs.",
-    statusGreen: "Good",
-    statusAmber: "Checking / Gentle Cue",
-    statusRed: "Pause & Adjust",
+    statusGreen: "Correct",
+    statusAmber: "Tracking Uncertain",
+    statusRed: "Incorrect Posture",
     movementsLabel: (n, target) => `Reps: ${n} / ${target}`,
     targetRepsLabel: "Target Repetitions",
     progressLabel: "Exercise Progress",
@@ -5224,19 +5228,25 @@ const SENIOR_TRAINER_I18N = {
       unknown: "—"
     },
     cues: {
-      excellent: "Great movement!",
-      raiseArms: "Try raising your arms gently.",
+      excellent: "Great movement! Your posture looks good.",
+      raiseArms: "Raise your arms a little higher.",
+      armsUnbalanced: "Keep both arms balanced.",
+      lowerArmsSlowly: "Slowly lower your arms.",
+      sitUpright: "Sit upright while performing the exercise.",
+      unevenShoulders: "Keep your shoulders relaxed and level.",
       takeYourTime: "Take your time.",
       pauseMoment: "Let's pause for a moment.",
       wonderful: "Wonderful effort!",
       completedMove: "Excellent! One repetition completed.",
-      partialMove: "Take your time. Try completing the gentle raise and lower when comfortable.",
+      partialMove: "Raise your arms a little higher to complete the repetition.",
+      partialHeelMove: "Try lifting your heels higher to complete the repetition.",
       targetReached: (target) => `Wonderful effort! You completed your target of ${target} repetitions. Rest whenever you like.`,
-      lowConfidence: "Take your time. Keep your body gently in view.",
-      leanAdjust: "Let's pause for a moment. Sit or stand comfortably upright.",
+      lowConfidence: "I can't clearly see your posture. Please adjust your camera.",
+      leanAdjust: "Keep your upper body upright.",
+      unstableStanding: "Maintain a stable standing position.",
       calibrateHeels: "Stand comfortably with both feet flat to calibrate your starting position.",
-      raiseHeels: "Gently lift your heels when you feel steady, or take your time.",
-      lowerHeels: "Slowly lower your heels back down with control.",
+      raiseHeels: "Try lifting your heels higher.",
+      lowerHeels: "Lower your heels slowly.",
       paused: "Let's pause for a moment. Resume whenever you feel ready.",
       sessionStarted: (title) => `Starting ${title}. Take your time and move comfortably.`,
       sessionStopped: "Session stopped. Wonderful effort today!"
@@ -5306,9 +5316,9 @@ const SENIOR_TRAINER_I18N = {
     instructionsTitle: "இந்தப் பயிற்சியை மென்மையாகச் செய்வது எப்படி",
     miniSafetyTitle: "பாதுகாப்பு நினைவூட்டல்",
     miniSafetyText: "இது மருத்துவக் கண்காணிப்பு அல்ல. வலி, தலைசுற்றல் அல்லது மூச்சுத்திணறல் ஏற்பட்டால் உடனே நிறுத்துங்கள். உறுதியான, சக்கரங்கள் இல்லாத நாற்காலி அல்லது திடமான ஆதரவைப் பயன்படுத்துங்கள். நீங்கள் நாற்காலியைப் பிடித்திருக்கிறீர்களா என்றோ, விழுவதையோ, உடல்நல அளவீடுகளையோ கேமரா கண்காணிக்க முடியாது.",
-    statusGreen: "நன்று",
-    statusAmber: "சரிபார்க்கிறது / மென்மையான குறிப்பு",
-    statusRed: "சற்று நிறுத்திச் சரிசெய்க",
+    statusGreen: "சரியானது",
+    statusAmber: "கண்காணிப்பு தெளிவாக இல்லை",
+    statusRed: "தவறான நிலை",
     movementsLabel: (n, target) => `எண்ணிக்கை: ${n} / ${target}`,
     targetRepsLabel: "இலக்கு எண்ணிக்கை",
     progressLabel: "பயிற்சி முன்னேற்றம்",
@@ -5336,19 +5346,25 @@ const SENIOR_TRAINER_I18N = {
       unknown: "—"
     },
     cues: {
-      excellent: "அருமையான அசைவு!",
-      raiseArms: "உங்கள் கைகளை மென்மையாக உயர்த்த முயற்சிக்கவும்.",
+      excellent: "அருமையான அசைவு! உங்கள் நிலை சரியாக உள்ளது.",
+      raiseArms: "உங்கள் கைகளைச் சிறிது உயரமாக உயர்த்துங்கள்.",
+      armsUnbalanced: "இரண்டு கைகளையும் சமநிலையில் வைத்திருங்கள்.",
+      lowerArmsSlowly: "உங்கள் கைகளை மெதுவாகக் கீழே இறக்குங்கள்.",
+      sitUpright: "பயிற்சி செய்யும்போது நேராக அமருங்கள்.",
+      unevenShoulders: "உங்கள் தோள்பட்டைகளைச் சமநிலையில் வைத்திருங்கள்.",
       takeYourTime: "அவசரப்படாமல் நிதானமாகச் செய்யுங்கள்.",
       pauseMoment: "ஒரு கணம் ஓய்வெடுக்கலாம்.",
       wonderful: "மிக அற்புதமான முயற்சி!",
       completedMove: "அருமை! ஒரு முறை வெற்றிகரமாக முடிந்தது.",
-      partialMove: "நிதானமாகச் செய்யுங்கள். வசதியாக இருக்கும்போது முழுமையாக உயர்த்தி இறக்க முயற்சிக்கவும்.",
+      partialMove: "இந்த முறையை முடிக்க உங்கள் கைகளைச் சிறிது உயரமாக உயர்த்துங்கள்.",
+      partialHeelMove: "இந்த முறையை முடிக்க உங்கள் குதிகால்களைச் சிறிது உயரமாக உயர்த்துங்கள்.",
       targetReached: (target) => `அற்புதமான முயற்சி! ${target} முறை இலக்கை முடித்துவிட்டீர்கள். விரும்பியபோது ஓய்வெடுங்கள்.`,
-      lowConfidence: "நிதானமாகச் செய்யுங்கள். உங்கள் உடல் கேமராவில் தெரியும்படி இருங்கள்.",
-      leanAdjust: "ஒரு கணம் நிறுத்தி, வசதியாக நேராக அமருங்கள் அல்லது நில்லுங்கள்.",
+      lowConfidence: "உங்கள் நிலையைத் தெளிவாகப் பார்க்க முடியவில்லை. கேமராவைச் சரிசெய்யவும்.",
+      leanAdjust: "உங்கள் மேல் உடலை நேராக வைத்திருங்கள்.",
+      unstableStanding: "நிலையான நிற்கும் நிலையைப் பேணுங்கள்.",
       calibrateHeels: "இரண்டு கால்களையும் தரையில் சமமாக வைத்துத் தொடக்க நிலையை அளவிடவும்.",
-      raiseHeels: "நிலையாக உணரும்போது மெதுவாகக் குதிகால்களை உயர்த்துங்கள்.",
-      lowerHeels: "கட்டுப்பாட்டுடன் மெதுவாகக் குதிகால்களைக் கீழே இறக்குங்கள்.",
+      raiseHeels: "உங்கள் குதிகால்களைச் சிறிது உயரமாக உயர்த்த முயற்சிக்கவும்.",
+      lowerHeels: "உங்கள் குதிகால்களை மெதுவாகக் கீழே இறக்குங்கள்.",
       paused: "ஒரு கணம் ஓய்வெடுக்கலாம். தயாராகும்போது மீண்டும் தொடங்குங்கள்.",
       sessionStarted: (title) => `${title} தொடங்குகிறது. நிதானமாகவும் வசதியாகவும் செய்யுங்கள்.`,
       sessionStopped: "பயிற்சி நிறுத்தப்பட்டது. இன்றைய முயற்சி அருமை!"
@@ -5407,6 +5423,9 @@ const seniorSessionState = {
   lastTickMs: null,
   lastVideoTime: -1,
   reps: 0,
+  correctHoldMs: 0,
+  lastFrameAtMs: null,
+  lastAssessmentState: "uncertain",
   targetReps: SENIOR_EXERCISE_CONFIG.defaultTargetReps,
   targetReachedAnnounced: false,
   lastQuality: null,
@@ -5460,18 +5479,48 @@ function isSeniorLmVisible(lm, minVis = SENIOR_EXERCISE_CONFIG.minLandmarkVisibi
   return Boolean(lm && typeof lm.visibility === "number" && lm.visibility >= minVis && lm.x >= -0.05 && lm.x <= 1.05 && lm.y >= -0.05 && lm.y <= 1.05);
 }
 
+function computeSeniorShoulderTiltDeg(lSh, rSh, aspectRatio = 4 / 3) {
+  const dx = Math.abs(rSh.x - lSh.x) * aspectRatio;
+  const dy = Math.abs(rSh.y - lSh.y);
+  if (dx < 0.02) return 0;
+  return (Math.atan2(dy, dx) * 180) / Math.PI;
+}
+
+function computeSeniorJointAngleDeg(a, b, c, aspectRatio = 4 / 3) {
+  const v1x = (a.x - b.x) * aspectRatio;
+  const v1y = a.y - b.y;
+  const v2x = (c.x - b.x) * aspectRatio;
+  const v2y = c.y - b.y;
+  const m1 = Math.hypot(v1x, v1y);
+  const m2 = Math.hypot(v2x, v2y);
+  if (m1 < 1e-5 || m2 < 1e-5) return 180;
+  const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
 /**
  * Separate elderly-yoga evaluator: Seated Arm Raise.
- * Tracks shoulders (11,12), elbows (13,14), and wrists (15,16) — plus hips (23,24)
- * only for optional gentle torso-lean check. Never marks missing/low-confidence
- * landmarks as red/incorrect, and never forces a rigid overhead range of motion.
+ * Returns one of three strict assessment states:
+ *   - "correct"   (status: "green") : all required posture conditions pass.
+ *   - "incorrect" (status: "red")   : landmarks visible, >= 1 condition failed.
+ *   - "uncertain" (status: "amber") : essential landmarks missing / low confidence.
  */
 function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) {
   const cfg = SENIOR_EXERCISE_CONFIG.armRaise;
   const minVis = SENIOR_EXERCISE_CONFIG.minLandmarkVisibility;
-  const lowQuality = { tracking: "low", direction: "unknown", completion: "ready", stability: "unknown" };
+  const uncertainQuality = { tracking: "low", direction: "unknown", completion: "ready", stability: "unknown" };
   if (!Array.isArray(landmarks) || landmarks.length < 17) {
-    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+    return {
+      assessmentState: "uncertain",
+      status: "amber",
+      reason: "low_confidence",
+      failedCondition: null,
+      phase: "checking",
+      cueKey: "lowConfidence",
+      completedRep: false,
+      partialRep: false,
+      quality: uncertainQuality
+    };
   }
 
   const lSh = landmarks[11];
@@ -5485,11 +5534,22 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
   const leftArmVisible = isSeniorLmVisible(lEl, minVis) && isSeniorLmVisible(lWr, minVis);
   const rightArmVisible = isSeniorLmVisible(rEl, minVis) && isSeniorLmVisible(rWr, minVis);
 
-  if (!hasShoulders || (!leftArmVisible && !rightArmVisible)) {
-    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+  // Require shoulders AND both arms clearly visible before grading balanced posture.
+  if (!hasShoulders || !leftArmVisible || !rightArmVisible) {
+    return {
+      assessmentState: "uncertain",
+      status: "amber",
+      reason: "low_confidence",
+      failedCondition: null,
+      phase: "checking",
+      cueKey: "lowConfidence",
+      completedRep: false,
+      partialRep: false,
+      quality: uncertainQuality
+    };
   }
 
-  // Optional gentle sideways lean check only when hips are also clearly visible.
+  // 1. Check upright seated posture when hips are visible.
   const lHip = landmarks[23];
   const rHip = landmarks[24];
   if (isSeniorLmVisible(lHip, minVis) && isSeniorLmVisible(rHip, minVis)) {
@@ -5503,10 +5563,12 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
       const leanDeg = Math.abs((Math.atan2(dx, dy) * 180) / Math.PI);
       if (leanDeg > cfg.maxTorsoLeanDeg) {
         return {
+          assessmentState: "incorrect",
           status: "red",
           reason: "torso_lean",
+          failedCondition: "sit_upright",
           phase: "checking",
-          cueKey: "leanAdjust",
+          cueKey: "sitUpright",
           leanDeg,
           completedRep: false,
           partialRep: false,
@@ -5516,15 +5578,49 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
     }
   }
 
+  // 2. Check shoulders level.
+  const shoulderTiltDeg = computeSeniorShoulderTiltDeg(lSh, rSh, aspectRatio);
+  if (shoulderTiltDeg > cfg.maxShoulderTiltDeg) {
+    return {
+      assessmentState: "incorrect",
+      status: "red",
+      reason: "uneven_shoulders",
+      failedCondition: "uneven_shoulders",
+      phase: "checking",
+      cueKey: "unevenShoulders",
+      shoulderTiltDeg,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: "unknown", completion: "inProgress", stability: "adjusting" }
+    };
+  }
+
+  // 3. Measure BOTH arms independently relative to their own shoulders.
   const shoulderWidth = Math.max(
     0.08,
     Math.hypot((lSh.x - rSh.x) * aspectRatio, lSh.y - rSh.y)
   );
-  const offsets = [];
-  if (leftArmVisible) offsets.push((lSh.y - lWr.y) / shoulderWidth);
-  if (rightArmVisible) offsets.push((rSh.y - rWr.y) / shoulderWidth);
-  let smoothedRatio = Math.max(...offsets);
+  const leftRatio = (lSh.y - lWr.y) / shoulderWidth;
+  const rightRatio = (rSh.y - rWr.y) / shoulderWidth;
+  const armDiffRatio = Math.abs(leftRatio - rightRatio);
 
+  if (armDiffRatio > cfg.maxArmDiffRatio) {
+    return {
+      assessmentState: "incorrect",
+      status: "red",
+      reason: "arms_unbalanced",
+      failedCondition: "arms_unbalanced",
+      phase: "checking",
+      cueKey: "armsUnbalanced",
+      armDiffRatio,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: "unknown", completion: "inProgress", stability: "adjusting" }
+    };
+  }
+
+  // Use the lower of both arms (strictly requires BOTH arms raised sufficiently).
+  let smoothedRatio = Math.min(leftRatio, rightRatio);
   let stability = "steady";
   let direction = "resting";
   if (runtime) {
@@ -5564,9 +5660,7 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
         stage = "raising";
       } else if (smoothedRatio <= cfg.loweredRatio) {
         runtime.raiseHoldCount = 0;
-        if (stage === "raising") {
-          partialRep = true;
-        }
+        if (stage === "raising") partialRep = true;
         runtime.stage = "lowered";
         stage = "lowered";
       }
@@ -5588,7 +5682,6 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
         runtime.stage = "lowering";
         stage = "lowering";
       } else {
-        // Still comfortably raised — never duplicate-count!
         runtime.lowerHoldCount = 0;
         runtime.stage = "raised";
         stage = "raised";
@@ -5600,10 +5693,13 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
     stage = "raising";
   }
 
+  // Only genuinely completed reps or properly raised steady posture are CORRECT (green).
   if (completedRep) {
     return {
+      assessmentState: "correct",
       status: "green",
       reason: "rep_done",
+      failedCondition: null,
       phase: "armsResting",
       cueKey: "completedMove",
       heightRatio: smoothedRatio,
@@ -5615,8 +5711,10 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
   }
   if (stage === "raised") {
     return {
+      assessmentState: "correct",
       status: "green",
       reason: "raised",
+      failedCondition: null,
       phase: "armsRaised",
       cueKey: "excellent",
       heightRatio: smoothedRatio,
@@ -5626,44 +5724,75 @@ function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) 
       quality: { tracking: "good", direction: direction === "lowering" ? "lowering" : "holding", completion: "inProgress", stability }
     };
   }
-  if (stage === "raising" || stage === "lowering") {
+  if (stage === "lowering") {
     return {
-      status: "green",
-      reason: stage,
+      assessmentState: "incorrect",
+      status: "red",
+      reason: "lowering_incomplete",
+      failedCondition: "lower_slowly",
       phase: "armsLifting",
-      cueKey: "wonderful",
+      cueKey: "lowerArmsSlowly",
       heightRatio: smoothedRatio,
       stage,
       completedRep: false,
       partialRep: false,
-      quality: { tracking: "good", direction: stage === "lowering" ? "lowering" : "raising", completion: "inProgress", stability }
+      quality: { tracking: "good", direction: "lowering", completion: "inProgress", stability }
+    };
+  }
+  if (stage === "raising" || partialRep) {
+    return {
+      assessmentState: "incorrect",
+      status: "red",
+      reason: partialRep ? "partial" : "raise_higher",
+      failedCondition: "raise_higher",
+      phase: partialRep ? "armsResting" : "armsLifting",
+      cueKey: partialRep ? "partialMove" : "raiseArms",
+      heightRatio: smoothedRatio,
+      stage,
+      completedRep: false,
+      partialRep,
+      quality: { tracking: "good", direction: partialRep ? "resting" : "raising", completion: partialRep ? "partial" : "inProgress", stability }
     };
   }
   return {
-    status: "amber",
-    reason: partialRep ? "partial" : "resting",
+    assessmentState: "incorrect",
+    status: "red",
+    reason: "arms_not_raised",
+    failedCondition: "raise_higher",
     phase: "armsResting",
-    cueKey: partialRep ? "partialMove" : "raiseArms",
+    cueKey: "raiseArms",
     heightRatio: smoothedRatio,
     stage,
     completedRep: false,
-    partialRep,
-    quality: { tracking: "good", direction, completion: partialRep ? "partial" : "ready", stability }
+    partialRep: false,
+    quality: { tracking: "good", direction, completion: "ready", stability }
   };
 }
 
 /**
  * Separate elderly-yoga evaluator: Supported Heel Raise.
- * Tracks ankles (27,28), knees (25,26), hips (23,24), and shoulders (11,12),
- * plus optional heels (29,30) for baseline-relative vertical lift detection.
+ * Returns one of three strict assessment states:
+ *   - "correct"   (status: "green") : all required posture conditions pass.
+ *   - "incorrect" (status: "red")   : landmarks visible, >= 1 condition failed.
+ *   - "uncertain" (status: "amber") : essential landmarks missing / low confidence / calibrating.
  * Explicitly NEVER claims to detect whether the user is holding a chair.
  */
 function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = null) {
   const cfg = SENIOR_EXERCISE_CONFIG.heelRaise;
   const minVis = SENIOR_EXERCISE_CONFIG.minLandmarkVisibility;
-  const lowQuality = { tracking: "low", direction: "unknown", completion: "ready", stability: "unknown" };
+  const uncertainQuality = { tracking: "low", direction: "unknown", completion: "ready", stability: "unknown" };
   if (!Array.isArray(landmarks) || landmarks.length < 29) {
-    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+    return {
+      assessmentState: "uncertain",
+      status: "amber",
+      reason: "low_confidence",
+      failedCondition: null,
+      phase: "checking",
+      cueKey: "lowConfidence",
+      completedRep: false,
+      partialRep: false,
+      quality: uncertainQuality
+    };
   }
 
   const lSh = landmarks[11];
@@ -5681,10 +5810,20 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
     isSeniorLmVisible(lAnk, minVis) && isSeniorLmVisible(rAnk, minVis);
 
   if (!hasUpper || !hasLower) {
-    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+    return {
+      assessmentState: "uncertain",
+      status: "amber",
+      reason: "low_confidence",
+      failedCondition: null,
+      phase: "checking",
+      cueKey: "lowConfidence",
+      completedRep: false,
+      partialRep: false,
+      quality: uncertainQuality
+    };
   }
 
-  // Sideways lean deviation check
+  // 1. Check upper body upright lean.
   const shMidX = (lSh.x + rSh.x) / 2;
   const shMidY = (lSh.y + rSh.y) / 2;
   const hipMidX = (lHip.x + rHip.x) / 2;
@@ -5695,8 +5834,10 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
     const leanDeg = Math.abs((Math.atan2(dx, dy) * 180) / Math.PI);
     if (leanDeg > cfg.maxTorsoLeanDeg) {
       return {
+        assessmentState: "incorrect",
         status: "red",
         reason: "torso_lean",
+        failedCondition: "stand_upright",
         phase: "checking",
         cueKey: "leanAdjust",
         leanDeg,
@@ -5707,7 +5848,41 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
     }
   }
 
-  // Use average ankle Y (and heels 29/30 when clearly visible) normalized by hip-to-ankle height.
+  // 2. Check shoulders level.
+  const shoulderTiltDeg = computeSeniorShoulderTiltDeg(lSh, rSh, aspectRatio);
+  if (shoulderTiltDeg > cfg.maxShoulderTiltDeg) {
+    return {
+      assessmentState: "incorrect",
+      status: "red",
+      reason: "uneven_shoulders",
+      failedCondition: "stand_upright",
+      phase: "checking",
+      cueKey: "leanAdjust",
+      shoulderTiltDeg,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: "unknown", completion: "inProgress", stability: "adjusting" }
+    };
+  }
+
+  // 3. Check stable standing legs (knees softly straight).
+  const lKneeAngle = computeSeniorJointAngleDeg(lHip, lKnee, lAnk, aspectRatio);
+  const rKneeAngle = computeSeniorJointAngleDeg(rHip, rKnee, rAnk, aspectRatio);
+  if (Math.min(lKneeAngle, rKneeAngle) < cfg.minKneeAngleDeg) {
+    return {
+      assessmentState: "incorrect",
+      status: "red",
+      reason: "knees_bent",
+      failedCondition: "unstable_standing",
+      phase: "checking",
+      cueKey: "unstableStanding",
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: "unknown", completion: "inProgress", stability: "adjusting" }
+    };
+  }
+
+  // 4. Measure heel/ankle lift against calibrated flat-foot baseline.
   const ankMidY = (lAnk.y + rAnk.y) / 2;
   const lHeel = landmarks[29];
   const rHeel = landmarks[30];
@@ -5723,8 +5898,10 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
         runtime.baselineSamples.reduce((a, b) => a + b, 0) / runtime.baselineSamples.length;
     }
     return {
+      assessmentState: "uncertain",
       status: "amber",
       reason: "calibrating",
+      failedCondition: null,
       phase: "calibrating",
       calDone: runtime.baselineSamples.length,
       calTotal: cfg.baselineFrames,
@@ -5796,7 +5973,6 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
         runtime.stage = "lowering";
         stage = "lowering";
       } else {
-        // Still holding raised — never duplicate-count!
         runtime.lowerHoldCount = 0;
         runtime.stage = "raised";
         stage = "raised";
@@ -5808,8 +5984,10 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
 
   if (completedRep) {
     return {
+      assessmentState: "correct",
       status: "green",
       reason: "rep_done",
+      failedCondition: null,
       phase: "heelsDown",
       cueKey: "completedMove",
       liftRatio,
@@ -5821,8 +5999,10 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
   }
   if (stage === "raised") {
     return {
+      assessmentState: "correct",
       status: "green",
       reason: "heels_raised",
+      failedCondition: null,
       phase: "heelsRaised",
       cueKey: "excellent",
       liftRatio,
@@ -5832,39 +6012,59 @@ function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = nu
       quality: { tracking: "good", direction: direction === "lowering" ? "lowering" : "holding", completion: "inProgress", stability }
     };
   }
-  if (stage === "raising" || stage === "lowering") {
+  if (stage === "lowering") {
     return {
-      status: "green",
-      reason: stage,
-      phase: stage === "lowering" ? "heelsDown" : "heelsRaised",
-      cueKey: stage === "lowering" ? "lowerHeels" : "wonderful",
+      assessmentState: "incorrect",
+      status: "red",
+      reason: "lowering_incomplete",
+      failedCondition: "lower_heels",
+      phase: "heelsDown",
+      cueKey: "lowerHeels",
       liftRatio,
       stage,
       completedRep: false,
       partialRep: false,
-      quality: { tracking: "good", direction: stage === "lowering" ? "lowering" : "raising", completion: "inProgress", stability }
+      quality: { tracking: "good", direction: "lowering", completion: "inProgress", stability }
+    };
+  }
+  if (stage === "raising" || partialRep) {
+    return {
+      assessmentState: "incorrect",
+      status: "red",
+      reason: partialRep ? "partial" : "lift_higher",
+      failedCondition: "lift_higher",
+      phase: partialRep ? "heelsDown" : "heelsRaised",
+      cueKey: partialRep ? "partialHeelMove" : "raiseHeels",
+      liftRatio,
+      stage,
+      completedRep: false,
+      partialRep,
+      quality: { tracking: "good", direction: partialRep ? "resting" : "raising", completion: partialRep ? "partial" : "inProgress", stability }
     };
   }
   return {
-    status: "amber",
-    reason: partialRep ? "partial" : "heels_down",
+    assessmentState: "incorrect",
+    status: "red",
+    reason: "heels_not_raised",
+    failedCondition: "lift_higher",
     phase: "heelsDown",
-    cueKey: partialRep ? "partialMove" : "raiseHeels",
+    cueKey: "raiseHeels",
     liftRatio,
     stage,
     completedRep: false,
-    partialRep,
-    quality: { tracking: "good", direction, completion: partialRep ? "partial" : "ready", stability }
+    partialRep: false,
+    quality: { tracking: "good", direction, completion: "ready", stability }
   };
 }
 
 function speakSeniorCue(cueKey, text, force = false) {
   const now = Date.now();
+  const isNewCue = cueKey !== seniorSessionState.voiceLastKey;
   if (!force) {
-    if (cueKey === seniorSessionState.voiceLastKey && now - seniorSessionState.voiceLastSpokenAt < SENIOR_EXERCISE_CONFIG.voiceCooldownMs * 2.5) {
+    if (!isNewCue && now - seniorSessionState.voiceLastSpokenAt < SENIOR_EXERCISE_CONFIG.voiceCooldownMs) {
       return false;
     }
-    if (now - seniorSessionState.voiceLastSpokenAt < SENIOR_EXERCISE_CONFIG.voiceCooldownMs) {
+    if (isNewCue && now - seniorSessionState.voiceLastSpokenAt < SENIOR_EXERCISE_CONFIG.voiceTransitionGapMs) {
       return false;
     }
   }
@@ -6030,6 +6230,9 @@ function resetSeniorExerciseRuntimes() {
     prevValue: null
   };
   seniorSessionState.reps = 0;
+  seniorSessionState.correctHoldMs = 0;
+  seniorSessionState.lastFrameAtMs = null;
+  seniorSessionState.lastAssessmentState = "uncertain";
   seniorSessionState.targetReachedAnnounced = false;
   seniorSessionState.lastQuality = null;
   seniorSessionState.voiceLastKey = null;
@@ -6057,11 +6260,26 @@ function seniorDetectLoop() {
             ? evaluateSupportedHeelRaise(landmarks, aspect, seniorSessionState.heelRuntime)
             : evaluateSeatedArmRaise(landmarks, aspect, seniorSessionState.armRuntime);
 
-        if (evalResult.completedRep) {
+        const nowWallMs = Date.now();
+        const frameDeltaMs =
+          seniorSessionState.lastFrameAtMs !== null
+            ? Math.min(250, Math.max(0, nowWallMs - seniorSessionState.lastFrameAtMs))
+            : 0;
+        seniorSessionState.lastFrameAtMs = nowWallMs;
+
+        const aState = evalResult.assessmentState || (evalResult.status === "green" ? "correct" : evalResult.status === "red" ? "incorrect" : "uncertain");
+        seniorSessionState.lastAssessmentState = aState;
+
+        // Only genuinely CORRECT posture advances the correct-posture hold timer and rep count.
+        if (aState === "correct") {
+          seniorSessionState.correctHoldMs += frameDeltaMs;
+        }
+        const countedRep = aState === "correct" && evalResult.completedRep;
+        if (countedRep) {
           seniorSessionState.reps += 1;
         }
         const reachedNow =
-          evalResult.completedRep &&
+          countedRep &&
           !seniorSessionState.targetReachedAnnounced &&
           seniorSessionState.reps >= seniorSessionState.targetReps;
         if (reachedNow) {
@@ -6070,7 +6288,7 @@ function seniorDetectLoop() {
 
         const cueText = reachedNow
           ? st.cues.targetReached(seniorSessionState.targetReps)
-          : st.cues[evalResult.cueKey] || st.cues.takeYourTime;
+          : st.cues[evalResult.cueKey] || st.cues.lowConfidence;
         const phaseText =
           evalResult.phase === "calibrating"
             ? st.phases.calibrating(evalResult.calDone || 0, evalResult.calTotal || SENIOR_EXERCISE_CONFIG.heelRaise.baselineFrames)
@@ -6080,12 +6298,14 @@ function seniorDetectLoop() {
         drawSeniorSkeleton(landmarks, evalResult.status);
         if (reachedNow) {
           speakSeniorCue(`target_reached_${seniorSessionState.targetReps}`, cueText, true);
-        } else if (evalResult.completedRep) {
+        } else if (countedRep) {
           speakSeniorCue(`rep_${seniorSessionState.reps}`, cueText, true);
         } else {
-          speakSeniorCue(evalResult.cueKey, cueText, false);
+          speakSeniorCue(`${aState}_${evalResult.cueKey}`, cueText, false);
         }
       } else {
+        seniorSessionState.lastFrameAtMs = Date.now();
+        seniorSessionState.lastAssessmentState = "uncertain";
         drawSeniorSkeleton(null, "amber");
         renderSeniorFeedbackUI("amber", st.cues.lowConfidence, st.phases.waiting, {
           tracking: "low",
@@ -6093,7 +6313,7 @@ function seniorDetectLoop() {
           completion: "ready",
           stability: "unknown"
         });
-        speakSeniorCue("low_confidence", st.cues.lowConfidence, false);
+        speakSeniorCue("uncertain_lowConfidence", st.cues.lowConfidence, false);
       }
     }
   }
