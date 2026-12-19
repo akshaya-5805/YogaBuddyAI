@@ -3945,3 +3945,133 @@ body.trainer-mode-active .app.app-main {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =====================================================================
+   SENIOR YOGA HERO "START TRAINER MODE" & FOCUSED TRAINER SCREEN
+   ===================================================================== */
+
+.senior-hero-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  margin-top: 18px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 12px;
+  background: #ffcf40;
+  color: #103224;
+  font-size: 1.04rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.senior-hero-cta-btn:hover {
+  background: #ffd966;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
+}
+
+.senior-hero-cta-btn:focus-visible,
+.senior-tm-pill-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.senior-trainer-mode-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.senior-trainer-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.senior-tm-pill-btn {
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 2px solid #1a523a;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1a523a;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.senior-tm-pill-btn:hover {
+  background: #eaf4ee;
+}
+
+.senior-tm-pill-btn.is-active {
+  background: #1a523a;
+  color: #ffffff;
+}
+
+/* Focused Trainer Mode state inside #view-seniors (reuses single DOM & camera) */
+#view-seniors.is-trainer-mode {
+  display: flex;
+  flex-direction: column;
+}
+
+#view-seniors.is-trainer-mode .senior-top-nav,
+#view-seniors.is-trainer-mode .senior-hero,
+#view-seniors.is-trainer-mode .senior-panel-header,
+#view-seniors.is-trainer-mode .senior-modes-grid,
+#view-seniors.is-trainer-mode .senior-both-bar,
+#view-seniors.is-trainer-mode #seniorSelectionSummary,
+#view-seniors.is-trainer-mode [aria-label="Senior Yoga preferences"] {
+  display: none;
+}
+
+#view-seniors.is-trainer-mode #seniorTrainerModeHeader {
+  order: -2;
+}
+
+#view-seniors.is-trainer-mode .senior-panel {
+  order: -1;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+#view-seniors.is-trainer-mode .senior-launcher-bar {
+  margin-top: 0;
+}
+
+#view-seniors.is-trainer-mode #seniorSessionPanel {
+  order: 0;
+}
+
+#view-seniors.is-trainer-mode .senior-safety-card {
+  order: 1;
+}
+
+@media (max-width: 640px) {
+  .senior-hero-cta-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .senior-trainer-mode-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .senior-trainer-mode-pills {
+    width: 100%;
+  }
+
+  .senior-tm-pill-btn {
+    flex: 1;
+  }
+}

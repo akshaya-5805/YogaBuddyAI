@@ -152,6 +152,12 @@ const seniorFeedbackMsg = document.getElementById("seniorFeedbackMsg");
 const seniorMovementPhase = document.getElementById("seniorMovementPhase");
 const seniorVoiceNote = document.getElementById("seniorVoiceNote");
 const seniorInstructionsList = document.getElementById("seniorInstructionsList");
+const seniorViewEl = document.getElementById("view-seniors");
+const seniorStartTrainerModeBtn = document.getElementById("seniorStartTrainerModeBtn");
+const seniorTrainerModeHeader = document.getElementById("seniorTrainerModeHeader");
+const seniorTrainerBackBtn = document.getElementById("seniorTrainerBackBtn");
+const seniorTmChairBtn = document.getElementById("seniorTmChairBtn");
+const seniorTmStandingBtn = document.getElementById("seniorTmStandingBtn");
 const seniorTargetRepsSelect = document.getElementById("seniorTargetRepsSelect");
 const seniorProgressValue = document.getElementById("seniorProgressValue");
 const seniorProgressTrack = document.getElementById("seniorProgressTrack");
@@ -4509,7 +4515,9 @@ function switchView(viewId) {
   const allowed = ["dashboard", "practice", "seniors", "progress", "plan", "library", "settings"];
   const target = allowed.includes(viewId) ? viewId : "dashboard";
   if (practiceState.currentView === "seniors" && target !== "seniors") {
-    if (typeof stopSeniorSession === "function") {
+    if (typeof closeSeniorTrainerMode === "function") {
+      closeSeniorTrainerMode();
+    } else if (typeof stopSeniorSession === "function") {
       stopSeniorSession("left_view");
     }
   }
@@ -4851,7 +4859,9 @@ const SENIOR_I18N = {
     heroPill: "COMFORT-FIRST WELLNESS",
     heroHeading: "Gentle Yoga for Seniors",
     heroDesc: "Welcome to a calm, unhurried space created for comfortable movement, gentle flexibility, joint mobility, and steady balance. Move at your own pace and choose the support that feels best for you.",
-    heroReassure: "No competition, no rushing, and no camera monitoring yet — simply pick your preferred style below.",
+    heroReassure: "Enjoy gentle, guided yoga sessions with supportive instructions. Move comfortably at your own pace and let your trainer guide you through each exercise.",
+    startTrainerModeBtn: "Start Trainer Mode",
+    trainerModeBackBtn: "Back to Gentle Yoga for Seniors",
     modesHeading: "Choose Your Comfortable Practice Mode",
     modesLead: "Select the option that feels safest and most enjoyable for your body today.",
     chairBadge: "SEATED SUPPORT",
@@ -4902,11 +4912,13 @@ const SENIOR_I18N = {
     promoDesc: "வசதியான அசைவு, நெகிழ்வுத்தன்மை, மூட்டு இயக்கம் மற்றும் சமநிலைக்கு உதவும் மென்மையான வழிகாட்டப்பட்ட யோகா அமர்வுகள்.",
     promoBtn: "முதியோர் யோகாவைப் பார்க்கவும்",
     backBtn: "முகப்புக்குத் திரும்புக",
-    phaseTag: "இங்கு கேமராவோ நேரக்கணிப்பியோ தொடங்காது",
+    phaseTag: "தொடங்கு பொத்தானை அழுத்தும்போது மட்டுமே கேமரா இயங்கும்",
     heroPill: "வசதியே முதன்மை",
     heroHeading: "முதியோருக்கான மென்மையான யோகா",
     heroDesc: "வசதியான அசைவு, மென்மையான நெகிழ்வுத்தன்மை, மூட்டு இயக்கம் மற்றும் நிலையான சமநிலைக்காக உருவாக்கப்பட்ட அமைதியான பகுதிக்கு வருக. உங்கள் வேகத்தில் நகர்ந்து, உங்களுக்குப் பொருத்தமான ஆதரவைத் தேர்ந்தெடுங்கள்.",
-    heroReassure: "போட்டி இல்லை, அவசரம் இல்லை, இப்போது கேமரா கண்காணிப்பும் இல்லை — கீழே உங்களுக்கு விருப்பமான முறையைத் தேர்ந்தெடுங்கள்.",
+    heroReassure: "ஆதரவான வழிகாட்டுதலுடன் கூடிய மென்மையான யோகா பயிற்சிகளை அனுபவியுங்கள். உங்கள் வேகத்தில் வசதியாக அசைந்து, ஒவ்வொரு பயிற்சியிலும் உங்கள் பயிற்சியாளர் உங்களை வழிநடத்தட்டும்.",
+    startTrainerModeBtn: "பயிற்சியாளர் பயன்முறையைத் தொடங்கு",
+    trainerModeBackBtn: "முதியோர் யோகா பக்கத்திற்குத் திரும்புக",
     modesHeading: "உங்களுக்கு வசதியான பயிற்சி முறையைத் தேர்ந்தெடுக்கவும்",
     modesLead: "இன்று உங்கள் உடலுக்குப் பாதுகாப்பாகவும் மகிழ்ச்சியாகவும் உணரும் விருப்பத்தைத் தேர்ந்தெடுக்கவும்.",
     chairBadge: "அமர்ந்த நிலை ஆதரவு",
@@ -5009,6 +5021,18 @@ function renderSeniorYogaView() {
     seniorSelectBothBtn.setAttribute("aria-pressed", String(isBoth));
     seniorSelectBothBtn.textContent = isBoth ? s.bothBtnSelected : s.bothBtn;
   }
+  if (seniorTmChairBtn) {
+    const chairActive = seniorPreferredMode === "chair" || (seniorSessionState && seniorSessionState.exerciseId === "seated_arm_raise" && isBoth);
+    seniorTmChairBtn.classList.toggle("is-active", chairActive);
+    seniorTmChairBtn.setAttribute("aria-pressed", String(chairActive));
+    seniorTmChairBtn.textContent = s.chairTitle;
+  }
+  if (seniorTmStandingBtn) {
+    const standingActive = seniorPreferredMode === "standing" || (seniorSessionState && seniorSessionState.exerciseId === "supported_heel_raise" && isBoth);
+    seniorTmStandingBtn.classList.toggle("is-active", standingActive);
+    seniorTmStandingBtn.setAttribute("aria-pressed", String(standingActive));
+    seniorTmStandingBtn.textContent = s.standingTitle;
+  }
   if (seniorPrefModeSelect) seniorPrefModeSelect.value = seniorPreferredMode;
   if (seniorExerciseSelect) {
     if (isChairOnly) seniorExerciseSelect.value = "seated_arm_raise";
@@ -5047,6 +5071,8 @@ function applySeniorLanguage() {
   setText("seniorHeroHeading", s.heroHeading);
   setText("seniorHeroDesc", s.heroDesc);
   setText("seniorHeroReassure", s.heroReassure);
+  setText("seniorStartTrainerModeBtnText", s.startTrainerModeBtn);
+  setText("seniorTrainerBackBtnText", s.trainerModeBackBtn);
   setText("seniorModesHeading", s.modesHeading);
   setText("seniorModesLead", s.modesLead);
   setText("seniorChairBadge", s.chairBadge);
@@ -5415,6 +5441,7 @@ const seniorSessionState = {
   active: false,
   paused: false,
   starting: false,
+  trainerModeOpen: false,
   exerciseId: "seated_arm_raise",
   stream: null,
   rafId: null,
@@ -6471,8 +6498,43 @@ function stopSeniorSession(reason = "user") {
     renderSeniorFeedbackUI("amber", st.cues.wonderful, st.phases.waiting);
     speakSeniorCue("stopped", st.cues.sessionStopped, true);
   }
-  if (seniorSessionPanel && (reason === "user" || reason === "left_view")) {
+  if (seniorSessionPanel && (reason === "left_view" || (reason === "user" && !seniorSessionState.trainerModeOpen))) {
     seniorSessionPanel.hidden = true;
+  }
+}
+
+function openSeniorTrainerMode() {
+  seniorSessionState.trainerModeOpen = true;
+  if (seniorPreferredMode !== "chair" && seniorPreferredMode !== "standing") {
+    const selectedEx = seniorExerciseSelect ? seniorExerciseSelect.value : "seated_arm_raise";
+    seniorSessionState.exerciseId =
+      selectedEx === "supported_heel_raise" ? "supported_heel_raise" : "seated_arm_raise";
+  } else {
+    seniorSessionState.exerciseId =
+      seniorPreferredMode === "standing" ? "supported_heel_raise" : "seated_arm_raise";
+  }
+  if (seniorExerciseSelect) seniorExerciseSelect.value = seniorSessionState.exerciseId;
+  if (seniorViewEl) seniorViewEl.classList.add("is-trainer-mode");
+  if (seniorTrainerModeHeader) seniorTrainerModeHeader.hidden = false;
+  if (seniorSessionPanel) seniorSessionPanel.hidden = false;
+  applySeniorTrainerLanguage();
+  renderSeniorYogaView();
+  if (seniorSessionCamStatus && !seniorSessionState.active) {
+    seniorSessionCamStatus.textContent = sText().phaseTag;
+  }
+  if (typeof window.scrollTo === "function") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function closeSeniorTrainerMode() {
+  seniorSessionState.trainerModeOpen = false;
+  stopSeniorSession("left_view");
+  if (seniorViewEl) seniorViewEl.classList.remove("is-trainer-mode");
+  if (seniorTrainerModeHeader) seniorTrainerModeHeader.hidden = true;
+  if (seniorSessionPanel) seniorSessionPanel.hidden = true;
+  if (typeof window.scrollTo === "function") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 }
 
@@ -6528,6 +6590,32 @@ function initSeniorTrainerEvents() {
   if (seniorTrainerEventsBound) return;
   seniorTrainerEventsBound = true;
   loadSeniorTargetReps();
+  if (seniorStartTrainerModeBtn) {
+    seniorStartTrainerModeBtn.addEventListener("click", () => {
+      openSeniorTrainerMode();
+    });
+  }
+  if (seniorTrainerBackBtn) {
+    seniorTrainerBackBtn.addEventListener("click", () => {
+      closeSeniorTrainerMode();
+    });
+  }
+  if (seniorTmChairBtn) {
+    seniorTmChairBtn.addEventListener("click", () => {
+      setSeniorPracticeMode("chair", true);
+      seniorSessionState.exerciseId = "seated_arm_raise";
+      applySeniorTrainerLanguage();
+      if (seniorSessionState.active) startSeniorSession("seated_arm_raise");
+    });
+  }
+  if (seniorTmStandingBtn) {
+    seniorTmStandingBtn.addEventListener("click", () => {
+      setSeniorPracticeMode("standing", true);
+      seniorSessionState.exerciseId = "supported_heel_raise";
+      applySeniorTrainerLanguage();
+      if (seniorSessionState.active) startSeniorSession("supported_heel_raise");
+    });
+  }
   if (seniorTargetRepsSelect) {
     seniorTargetRepsSelect.value = String(seniorSessionState.targetReps);
     seniorTargetRepsSelect.addEventListener("change", (event) => {
