@@ -46,6 +46,13 @@
           <span id="navLabelPractice">Practice Yoga</span>
         </button>
 
+        <button type="button" class="nav-item" data-view="seniors">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21c4.5-3.2 8-6.6 8-11a4.5 4.5 0 0 0-8-2.8A4.5 4.5 0 0 0 4 10c0 4.4 3.5 7.8 8 11z"/>
+          </svg>
+          <span id="navLabelSeniors">Gentle Yoga for Seniors</span>
+        </button>
+
         <button type="button" class="nav-item" data-view="progress">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19h16"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-3"/>
@@ -346,6 +353,36 @@
                 </div>
               </div>
               <button type="button" id="startNewPracticeButton" class="btn-trainer">Start New Practice</button>
+            </div>
+          </section>
+
+          <!-- Gentle Yoga for Seniors Promo Card -->
+          <section class="senior-promo-card" aria-label="Gentle Yoga for Seniors">
+            <div class="senior-promo-art" aria-hidden="true">
+              <svg viewBox="0 0 180 140" fill="none">
+                <rect width="180" height="140" rx="18" fill="#e5f2ea"/>
+                <circle cx="144" cy="34" r="20" fill="#c3e3cf"/>
+                <path d="M0 112 Q55 88 115 104 T180 94 L180 140 L0 140Z" fill="#a8d1b8" opacity="0.55"/>
+                <!-- Sturdy chair -->
+                <rect x="64" y="42" width="8" height="72" rx="3" fill="#235c43"/>
+                <rect x="64" y="76" width="44" height="8" rx="3" fill="#235c43"/>
+                <rect x="100" y="80" width="7" height="34" rx="3" fill="#235c43"/>
+                <!-- Calm seated figure -->
+                <circle cx="88" cy="40" r="10" fill="#143d2c"/>
+                <path d="M84 52 L84 74" stroke="#2d7a55" stroke-width="11" stroke-linecap="round"/>
+                <path d="M86 58 L108 50" stroke="#42a976" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M86 73 L112 75 L114 106" stroke="#1e5a40" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <line x1="50" y1="114" x2="128" y2="114" stroke="#6d9c82" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="senior-promo-body">
+              <span id="seniorPromoPill" class="senior-pill">ELDERLY-FRIENDLY MODE</span>
+              <h2 id="seniorPromoTitle">Gentle Yoga for Seniors</h2>
+              <p id="seniorPromoDesc">Gentle, guided yoga sessions designed to support comfortable movement, flexibility, mobility, and balance.</p>
+              <button type="button" id="exploreSeniorYogaBtn" class="senior-cta-btn" data-goto-view="seniors">
+                <span id="exploreSeniorYogaBtnText">Explore Senior Yoga</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
             </div>
           </section>
 
@@ -875,6 +912,320 @@
                 <button type="button" class="rec-btn" disabled>Upcoming</button>
               </article>
             </div>
+          </section>
+        </div>
+
+        <!-- ==================== VIEW 7: GENTLE YOGA FOR SENIORS ==================== -->
+        <div id="view-seniors" class="app-view" hidden>
+          <div class="senior-top-nav">
+            <button type="button" id="seniorBackBtn" class="senior-back-btn" data-goto-view="dashboard">
+              <span aria-hidden="true">&larr;</span>
+              <span id="seniorBackBtnText">Back to Dashboard</span>
+            </button>
+            <span id="seniorPhaseTag" class="soft-pill">Camera starts only on Start Session</span>
+          </div>
+
+          <!-- Welcoming Senior Yoga Hero -->
+          <section class="senior-hero" aria-label="Gentle Yoga for Seniors welcome">
+            <div class="senior-hero-content">
+              <span id="seniorHeroPill" class="senior-hero-pill">COMFORT-FIRST WELLNESS</span>
+              <h2 id="seniorHeroHeading">Gentle Yoga for Seniors</h2>
+              <p id="seniorHeroDesc" class="senior-hero-desc">
+                Welcome to a calm, unhurried space created for comfortable movement, gentle flexibility, joint mobility, and steady balance. Move at your own pace and choose the support that feels best for you.
+              </p>
+              <p id="seniorHeroReassure" class="senior-hero-note">
+                No competition, no rushing, and no camera monitoring yet — simply pick your preferred style below.
+              </p>
+            </div>
+            <div class="senior-hero-art" aria-hidden="true">
+              <svg viewBox="0 0 240 200" fill="none">
+                <rect width="240" height="200" rx="22" fill="rgba(255,255,255,0.12)"/>
+                <circle cx="182" cy="54" r="34" fill="#fbe29f" opacity="0.28"/>
+                <circle cx="182" cy="54" r="20" fill="#ffe9b3" opacity="0.45"/>
+                <path d="M0 162 Q65 126 138 148 T240 132 L240 200 L0 200Z" fill="rgba(16,44,32,0.35)"/>
+                <!-- Lotus emblem for calm focus -->
+                <g transform="translate(82 72)">
+                  <path d="M38 6 C25 22 20 42 38 64 C56 42 51 22 38 6Z" fill="#98e8b6"/>
+                  <path d="M38 64 C18 60 6 48 2 28 C21 30 33 42 38 64Z" fill="#c7f5d7" opacity="0.88"/>
+                  <path d="M38 64 C58 60 70 48 74 28 C55 30 43 42 38 64Z" fill="#c7f5d7" opacity="0.88"/>
+                  <path d="M12 72 Q38 82 64 72" stroke="#ffcf40" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+              </svg>
+            </div>
+          </section>
+
+          <!-- Selectable Practice Modes -->
+          <section class="panel-card senior-panel" aria-label="Choose your practice mode">
+            <div class="panel-card-header senior-panel-header">
+              <div>
+                <h2 id="seniorModesHeading">Choose Your Comfortable Practice Mode</h2>
+                <p id="seniorModesLead" class="senior-lead">Select the option that feels safest and most enjoyable for your body today.</p>
+              </div>
+            </div>
+
+            <div class="senior-modes-grid">
+              <!-- Mode A: Chair-Based Yoga -->
+              <article id="seniorCardChair" class="senior-mode-card" data-senior-mode="chair">
+                <div class="senior-mode-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 170" fill="none">
+                    <rect width="220" height="170" rx="16" fill="#eaf4ee"/>
+                    <circle cx="176" cy="36" r="20" fill="#cde6d7"/>
+                    <line x1="28" y1="146" x2="192" y2="146" stroke="#7ea990" stroke-width="4" stroke-linecap="round"/>
+                    <!-- Sturdy chair -->
+                    <rect x="74" y="48" width="10" height="96" rx="4" fill="#1d523b"/>
+                    <rect x="74" y="96" width="58" height="10" rx="4" fill="#1d523b"/>
+                    <rect x="122" y="102" width="9" height="42" rx="4" fill="#1d523b"/>
+                    <!-- Seated yoga practitioner -->
+                    <circle cx="104" cy="46" r="12" fill="#143d2c"/>
+                    <path d="M100 60 L100 92" stroke="#28734d" stroke-width="14" stroke-linecap="round"/>
+                    <!-- Gentle raised arms -->
+                    <path d="M100 68 L74 42" stroke="#3aa86f" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M102 68 L130 42" stroke="#3aa86f" stroke-width="7" stroke-linecap="round"/>
+                    <!-- Seated legs firmly grounded -->
+                    <path d="M102 92 L134 94 L138 140" stroke="#1e5a40" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M138 140 L152 140" stroke="#1e5a40" stroke-width="7" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="senior-mode-body">
+                  <div class="senior-mode-top">
+                    <span id="seniorChairBadge" class="senior-mode-tag">SEATED SUPPORT</span>
+                    <span id="seniorChairCheck" class="senior-selected-pill" hidden>Selected</span>
+                  </div>
+                  <h3 id="seniorChairTitle">Chair-Based Yoga</h3>
+                  <p id="seniorChairDesc" class="senior-mode-desc">
+                    Gentle exercises performed while seated on a stable, sturdy chair without wheels. Ideal for comfortable stretching, breathing, and upper-body mobility with full support.
+                  </p>
+                  <button type="button" id="seniorSelectChairBtn" class="senior-mode-btn" data-senior-mode="chair" aria-pressed="false">
+                    Select Chair-Based Yoga
+                  </button>
+                  <button type="button" id="startChairSessionBtn" class="senior-start-ex-btn" data-start-senior-exercise="seated_arm_raise">
+                    Start Seated Arm Raise
+                  </button>
+                </div>
+              </article>
+
+              <!-- Mode B: Supported Standing Yoga -->
+              <article id="seniorCardStanding" class="senior-mode-card" data-senior-mode="standing">
+                <div class="senior-mode-art" aria-hidden="true">
+                  <svg viewBox="0 0 220 170" fill="none">
+                    <rect width="220" height="170" rx="16" fill="#edf4f7"/>
+                    <circle cx="44" cy="36" r="20" fill="#d0e4ec"/>
+                    <line x1="28" y1="146" x2="192" y2="146" stroke="#7fa2b0" stroke-width="4" stroke-linecap="round"/>
+                    <!-- Sturdy support chair on right -->
+                    <rect x="142" y="64" width="9" height="80" rx="4" fill="#1d523b"/>
+                    <rect x="142" y="102" width="42" height="9" rx="4" fill="#1d523b"/>
+                    <rect x="175" y="108" width="8" height="36" rx="4" fill="#1d523b"/>
+                    <!-- Standing practitioner gently holding chair back -->
+                    <circle cx="96" cy="38" r="12" fill="#143d2c"/>
+                    <path d="M96 52 L96 92" stroke="#28734d" stroke-width="14" stroke-linecap="round"/>
+                    <!-- Right hand resting gently on chair back -->
+                    <path d="M100 60 L144 68" stroke="#3aa86f" stroke-width="6.5" stroke-linecap="round"/>
+                    <!-- Left arm relaxed softly at side -->
+                    <path d="M91 60 L78 88" stroke="#3aa86f" stroke-width="6.5" stroke-linecap="round"/>
+                    <!-- Balanced standing legs -->
+                    <path d="M90 92 L84 140" stroke="#1e5a40" stroke-width="8.5" stroke-linecap="round"/>
+                    <path d="M102 92 L110 140" stroke="#1e5a40" stroke-width="8.5" stroke-linecap="round"/>
+                    <line x1="78" y1="142" x2="90" y2="142" stroke="#1e5a40" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="106" y1="142" x2="120" y2="142" stroke="#1e5a40" stroke-width="6" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="senior-mode-body">
+                  <div class="senior-mode-top">
+                    <span id="seniorStandingBadge" class="senior-mode-tag tag-standing">STEADY BALANCE</span>
+                    <span id="seniorStandingCheck" class="senior-selected-pill" hidden>Selected</span>
+                  </div>
+                  <h3 id="seniorStandingTitle">Supported Standing Yoga</h3>
+                  <p id="seniorStandingDesc" class="senior-mode-desc">
+                    Gentle standing movements performed beside a stable chair, counter, or wall for extra balance support. Designed for comfortable posture, leg strength, and calm confidence.
+                  </p>
+                  <button type="button" id="seniorSelectStandingBtn" class="senior-mode-btn" data-senior-mode="standing" aria-pressed="false">
+                    Select Supported Standing Yoga
+                  </button>
+                  <button type="button" id="startStandingSessionBtn" class="senior-start-ex-btn" data-start-senior-exercise="supported_heel_raise">
+                    Start Supported Heel Raise
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- Explore Both Modes Option -->
+            <div class="senior-both-bar">
+              <div>
+                <strong id="seniorBothTitle">Would you like to explore both options?</strong>
+                <p id="seniorBothDesc">Switch comfortably between Chair-Based and Supported Standing yoga whenever you wish.</p>
+              </div>
+              <button type="button" id="seniorSelectBothBtn" class="senior-both-btn" data-senior-mode="both" aria-pressed="true">
+                Explore Both Modes
+              </button>
+            </div>
+
+            <!-- Live Selection Confirmation -->
+            <div id="seniorSelectionSummary" class="senior-selection-box" aria-live="polite">
+              <strong id="seniorSelectionTitle">Your Current Choice: Both Modes</strong>
+              <p id="seniorSelectionDesc">Select an exercise below and click Start Session whenever you feel ready. Your camera will only turn on after you click Start Session.</p>
+            </div>
+
+            <!-- Independent Exercise Selector & Start Session Bar -->
+            <div class="senior-launcher-bar" role="region" aria-label="Start a guided Senior Yoga session">
+              <div class="senior-launcher-field">
+                <label for="seniorExerciseSelect" id="seniorExerciseSelectLabel">Choose Exercise</label>
+                <select id="seniorExerciseSelect" class="language-select senior-select" aria-label="Choose Senior Yoga exercise">
+                  <option value="seated_arm_raise" id="seniorExOptArm">Chair-Based: Seated Arm Raise</option>
+                  <option value="supported_heel_raise" id="seniorExOptHeel">Supported Standing: Supported Heel Raise</option>
+                </select>
+              </div>
+              <div class="senior-launcher-field senior-target-field">
+                <label for="seniorTargetRepsSelect" id="seniorTargetRepsLabel">Target Repetitions</label>
+                <select id="seniorTargetRepsSelect" class="language-select senior-select" aria-label="Target Repetitions">
+                  <option value="3">3</option>
+                  <option value="5" selected>5</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                  <option value="12">12</option>
+                </select>
+              </div>
+              <button type="button" id="seniorStartSessionBtn" class="senior-cta-btn senior-launch-btn">
+                <span id="seniorStartSessionBtnText">Start Session</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Active Camera-Based Senior Yoga Trainer Session -->
+          <section id="seniorSessionPanel" class="panel-card senior-session-panel" hidden aria-label="Guided Senior Yoga camera session">
+            <div class="senior-session-header">
+              <div>
+                <span id="seniorSessionModeBadge" class="senior-mode-tag">CHAIR-BASED YOGA</span>
+                <h2 id="seniorSessionTitle">Seated Arm Raise</h2>
+                <p id="seniorSessionCamStatus" class="senior-cam-status">Camera starts only when you click Start Session.</p>
+              </div>
+              <div class="senior-session-header-right">
+                <div class="senior-timer-box" aria-label="Session timer">
+                  <span id="seniorTimerLabel" class="senior-timer-label">Session Time</span>
+                  <strong id="seniorSessionTimer" class="senior-timer-value">00:00</strong>
+                </div>
+                <button type="button" id="seniorStopTopBtn" class="senior-stop-btn">Stop Session</button>
+              </div>
+            </div>
+
+            <div class="senior-session-grid">
+              <!-- Live Camera Preview + Aligned Skeleton Overlay -->
+              <div class="senior-camera-col">
+                <div id="seniorCameraBox" class="camera-box senior-camera-box">
+                  <div id="seniorCameraPlaceholder" class="camera-placeholder">
+                    <span class="placeholder-icon" aria-hidden="true">🌿</span>
+                    <p id="seniorCamPlaceholderTitle">Preparing gentle guidance camera</p>
+                    <small id="seniorCamPlaceholderSub">Camera permission is requested only after you start.</small>
+                  </div>
+                  <video id="seniorWebcam" autoplay playsinline muted></video>
+                  <canvas id="seniorOutput"></canvas>
+                </div>
+
+                <div class="senior-session-controls">
+                  <button type="button" id="seniorPauseResumeBtn" class="senior-control-btn">Pause Session</button>
+                  <button type="button" id="seniorSwitchExBtn" class="senior-control-btn btn-outline">Switch Exercise</button>
+                  <button type="button" id="seniorStopBtn" class="senior-stop-btn">Stop Session</button>
+                </div>
+                <p id="seniorVoiceNote" class="voice-status-note">Voice encouragement uses your selected language with gentle cooldowns.</p>
+                <p id="seniorCameraError" class="senior-camera-error" hidden role="alert"></p>
+              </div>
+
+              <!-- Live Accessible Feedback & Instructions -->
+              <div class="senior-feedback-col">
+                <div id="seniorFeedbackCard" class="senior-feedback-card state-amber" aria-live="polite">
+                  <div class="senior-feedback-top">
+                    <span id="seniorFeedbackBadge" class="senior-status-pill state-amber">Checking</span>
+                    <span id="seniorRepBadge" class="soft-pill">Reps: 0 / 5</span>
+                  </div>
+                  <p id="seniorFeedbackMsg" class="senior-feedback-msg">Take your time. Position yourself comfortably in front of the camera.</p>
+                  <p id="seniorMovementPhase" class="senior-movement-phase">Waiting for landmarks…</p>
+
+                  <!-- Milestone 7.3: Exercise Progress Bar -->
+                  <div class="senior-progress-block">
+                    <div class="senior-progress-label-row">
+                      <span id="seniorProgressLabel">Exercise Progress</span>
+                      <strong id="seniorProgressValue">0 / 5 (0%)</strong>
+                    </div>
+                    <div id="seniorProgressTrack" class="senior-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Exercise repetition progress">
+                      <div id="seniorProgressFill" class="senior-progress-fill"></div>
+                    </div>
+                    <p id="seniorTargetReachedNote" class="senior-target-reached" hidden></p>
+                  </div>
+
+                  <!-- Milestone 7.3: Movement Quality Assessment (neutral, real-data only) -->
+                  <div class="senior-quality-grid" aria-label="Movement quality indicators">
+                    <div class="senior-quality-chip">
+                      <span id="sqLabelTracking" class="sq-label">Tracking</span>
+                      <strong id="sqValTracking" class="sq-val">—</strong>
+                    </div>
+                    <div class="senior-quality-chip">
+                      <span id="sqLabelDirection" class="sq-label">Direction</span>
+                      <strong id="sqValDirection" class="sq-val">—</strong>
+                    </div>
+                    <div class="senior-quality-chip">
+                      <span id="sqLabelCompletion" class="sq-label">Cycle</span>
+                      <strong id="sqValCompletion" class="sq-val">Ready</strong>
+                    </div>
+                    <div class="senior-quality-chip">
+                      <span id="sqLabelStability" class="sq-label">Stability</span>
+                      <strong id="sqValStability" class="sq-val">—</strong>
+                    </div>
+                  </div>
+
+                  <p id="seniorConfidenceNote" class="senior-confidence-note">Undetected or low-confidence landmarks are never marked as errors.</p>
+                </div>
+
+                <div class="senior-instructions-card" role="note" aria-label="Exercise instructions">
+                  <h3 id="seniorInstructionsTitle">How to do this exercise gently</h3>
+                  <ol id="seniorInstructionsList" class="senior-instructions-list"></ol>
+                </div>
+
+                <div class="senior-mini-safety" role="note">
+                  <strong id="seniorMiniSafetyTitle">Safety Reminder</strong>
+                  <p id="seniorMiniSafetyText">This is not medical supervision. Stop immediately if you feel pain, dizziness, or breathlessness. Use a sturdy, non-rolling chair or solid nearby support. The camera cannot verify whether you are holding the chair, detect falls, or monitor vital signs.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- User Preferences -->
+          <section class="panel-card senior-panel" aria-label="Senior Yoga preferences">
+            <h2 id="seniorPrefsHeading">Your Comfort Preferences</h2>
+            <p id="seniorPrefsLead" class="senior-lead">Adjust your preferred practice mode and language at any time.</p>
+            <div class="settings-list senior-prefs-list">
+              <div class="settings-row">
+                <div>
+                  <strong id="seniorPrefModeLabel">Preferred Practice Mode</strong>
+                  <p id="seniorPrefModeHelp">Choose Chair-Based, Supported Standing, or Both.</p>
+                </div>
+                <select id="seniorPrefModeSelect" class="language-select senior-select" aria-label="Preferred Practice Mode">
+                  <option value="chair" id="seniorOptChair">Chair-Based Yoga</option>
+                  <option value="standing" id="seniorOptStanding">Supported Standing Yoga</option>
+                  <option value="both" id="seniorOptBoth">Both Modes</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong id="seniorPrefLangLabel">Language</strong>
+                  <p id="seniorPrefLangHelp">Changes all text and voice guidance across YogaBuddy AI immediately.</p>
+                </div>
+                <select id="seniorLanguageSelect" class="language-select senior-select" aria-label="Language">
+                  <option value="en">English</option>
+                  <option value="ta">தமிழ் (Tamil)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- Safety & Accessibility Guidance -->
+          <section class="senior-safety-card" role="note" aria-label="Safety and comfort notice">
+            <h3 id="seniorSafetyHeading">Comfort, Respect &amp; Safety First</h3>
+            <ul class="senior-safety-list">
+              <li id="seniorSafetyItem1">Everyone's body is different — always adapt movements to your own comfort level and physical ability.</li>
+              <li id="seniorSafetyItem2">Take your time, pause whenever needed, and stop gently if any movement causes discomfort, pain, or dizziness.</li>
+              <li id="seniorSafetyItem3">Use a sturdy, non-rolling chair or solid support on a flat surface when practicing.</li>
+              <li id="seniorSafetyItem4">YogaBuddy AI is a gentle wellness companion and does not provide medical supervision or medical advice. Please consult a qualified healthcare professional if you have health concerns.</li>
+            </ul>
           </section>
         </div>
 
