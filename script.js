@@ -116,6 +116,52 @@ const planStatusWarrior1 = document.getElementById("planStatusWarrior1");
 const libWarrior1Badge = document.getElementById("libWarrior1Badge");
 const libWarrior1Btn = document.getElementById("libWarrior1Btn");
 
+// Milestone 7.1: Gentle Yoga for Seniors elements
+const seniorCardChair = document.getElementById("seniorCardChair");
+const seniorCardStanding = document.getElementById("seniorCardStanding");
+const seniorChairCheck = document.getElementById("seniorChairCheck");
+const seniorStandingCheck = document.getElementById("seniorStandingCheck");
+const seniorSelectChairBtn = document.getElementById("seniorSelectChairBtn");
+const seniorSelectStandingBtn = document.getElementById("seniorSelectStandingBtn");
+const seniorSelectBothBtn = document.getElementById("seniorSelectBothBtn");
+const seniorPrefModeSelect = document.getElementById("seniorPrefModeSelect");
+const seniorLanguageSelect = document.getElementById("seniorLanguageSelect");
+const seniorSelectionTitle = document.getElementById("seniorSelectionTitle");
+const seniorSelectionDesc = document.getElementById("seniorSelectionDesc");
+
+// Milestone 7.2: Camera-based Senior Yoga session elements
+const seniorExerciseSelect = document.getElementById("seniorExerciseSelect");
+const seniorStartSessionBtn = document.getElementById("seniorStartSessionBtn");
+const seniorSessionPanel = document.getElementById("seniorSessionPanel");
+const seniorSessionModeBadge = document.getElementById("seniorSessionModeBadge");
+const seniorSessionTitle = document.getElementById("seniorSessionTitle");
+const seniorSessionCamStatus = document.getElementById("seniorSessionCamStatus");
+const seniorSessionTimer = document.getElementById("seniorSessionTimer");
+const seniorStopTopBtn = document.getElementById("seniorStopTopBtn");
+const seniorStopBtn = document.getElementById("seniorStopBtn");
+const seniorPauseResumeBtn = document.getElementById("seniorPauseResumeBtn");
+const seniorSwitchExBtn = document.getElementById("seniorSwitchExBtn");
+const seniorCameraBox = document.getElementById("seniorCameraBox");
+const seniorWebcam = document.getElementById("seniorWebcam");
+const seniorOutput = document.getElementById("seniorOutput");
+const seniorCameraError = document.getElementById("seniorCameraError");
+const seniorFeedbackCard = document.getElementById("seniorFeedbackCard");
+const seniorFeedbackBadge = document.getElementById("seniorFeedbackBadge");
+const seniorRepBadge = document.getElementById("seniorRepBadge");
+const seniorFeedbackMsg = document.getElementById("seniorFeedbackMsg");
+const seniorMovementPhase = document.getElementById("seniorMovementPhase");
+const seniorVoiceNote = document.getElementById("seniorVoiceNote");
+const seniorInstructionsList = document.getElementById("seniorInstructionsList");
+const seniorTargetRepsSelect = document.getElementById("seniorTargetRepsSelect");
+const seniorProgressValue = document.getElementById("seniorProgressValue");
+const seniorProgressTrack = document.getElementById("seniorProgressTrack");
+const seniorProgressFill = document.getElementById("seniorProgressFill");
+const seniorTargetReachedNote = document.getElementById("seniorTargetReachedNote");
+const sqValTracking = document.getElementById("sqValTracking");
+const sqValDirection = document.getElementById("sqValDirection");
+const sqValCompletion = document.getElementById("sqValCompletion");
+const sqValStability = document.getElementById("sqValStability");
+
 let poseLandmarker;
 let lastVideoTime = -1;
 let isTrackingActive = false;
@@ -3514,6 +3560,7 @@ function applyLanguage(lang, persist = true) {
   if (languageSelect) languageSelect.value = currentLanguage;
   if (toolbarLanguageSelect) toolbarLanguageSelect.value = currentLanguage;
   if (settingsLanguageSelect) settingsLanguageSelect.value = currentLanguage;
+  if (seniorLanguageSelect) seniorLanguageSelect.value = currentLanguage;
 
   const s = t();
   const setText = (id, text) => {
@@ -3616,6 +3663,9 @@ function applyLanguage(lang, persist = true) {
   // Refresh dynamic panels immediately without interrupting camera or timers.
   if (typeof applyDashboardLanguage === "function") {
     applyDashboardLanguage();
+  }
+  if (typeof applySeniorLanguage === "function") {
+    applySeniorLanguage();
   }
   renderPracticeDashboard();
   renderPracticeHUD();
@@ -3799,6 +3849,34 @@ function renderActiveAssessmentUI(evaluation, stableFeedback) {
   }
 }
 
+/* ---------- Reusable Shared MediaPipe & Stream Helpers ---------- */
+
+async function ensurePoseLandmarker() {
+  if (poseLandmarker) return poseLandmarker;
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+  poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      delegate: "GPU"
+    },
+    runningMode: "VIDEO",
+    numPoses: 1
+  });
+  return poseLandmarker;
+}
+
+function stopMediaStream(stream) {
+  if (!stream || typeof stream.getTracks !== "function") return;
+  for (const track of stream.getTracks()) {
+    try {
+      track.stop();
+    } catch (_) {}
+  }
+}
+
 /* ---------- Webcam & MediaPipe Pose Loop ---------- */
 
 async function startApp() {
@@ -3813,19 +3891,7 @@ async function startApp() {
   );
 
   try {
-    const vision = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-    );
-
-    poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-      baseOptions: {
-        modelAssetPath:
-          "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-        delegate: "GPU"
-      },
-      runningMode: "VIDEO",
-      numPoses: 1
-    });
+    await ensurePoseLandmarker();
 
     statusText.textContent = "Requesting webcam permission...";
 
@@ -4184,6 +4250,7 @@ const DASHBOARD_I18N = {
     nav: {
       dashboard: "Dashboard",
       practice: "Practice Yoga",
+      seniors: "Gentle Yoga for Seniors",
       progress: "Progress & Stats",
       plan: "My Plan",
       library: "Yoga Library",
@@ -4254,6 +4321,7 @@ const DASHBOARD_I18N = {
     nav: {
       dashboard: "முகப்பு",
       practice: "யோகா பயிற்சி",
+      seniors: "முதியோருக்கான மென்மையான யோகா",
       progress: "முன்னேற்றம்",
       plan: "என் திட்டம்",
       library: "யோகா நூலகம்",
@@ -4438,8 +4506,13 @@ function closeAllTopbarMenus() {
 }
 
 function switchView(viewId) {
-  const allowed = ["dashboard", "practice", "progress", "plan", "library", "settings"];
+  const allowed = ["dashboard", "practice", "seniors", "progress", "plan", "library", "settings"];
   const target = allowed.includes(viewId) ? viewId : "dashboard";
+  if (practiceState.currentView === "seniors" && target !== "seniors") {
+    if (typeof stopSeniorSession === "function") {
+      stopSeniorSession("left_view");
+    }
+  }
   practiceState.currentView = target;
 
   for (const viewEl of appViews) {
@@ -4625,6 +4698,7 @@ function applyDashboardLanguage() {
   setText("sidebarSubtext", d.sidebarSubtext);
   setText("navLabelDashboard", d.nav.dashboard);
   setText("navLabelPractice", d.nav.practice);
+  setText("navLabelSeniors", d.nav.seniors);
   setText("navLabelProgress", d.nav.progress);
   setText("navLabelPlan", d.nav.plan);
   setText("navLabelLibrary", d.nav.library);
@@ -4760,6 +4834,1545 @@ function initWellnessDashboardEvents() {
   });
 }
 
+/* ---------- Milestone 7.1: Gentle Yoga for Seniors (No Webcam / No Timers) ---------- */
+
+const SENIOR_MODE_STORAGE_KEY = "yogabuddy_senior_mode_v1";
+const SENIOR_ALLOWED_MODES = ["chair", "standing", "both"];
+let seniorPreferredMode = "both";
+
+const SENIOR_I18N = {
+  en: {
+    promoPill: "ELDERLY-FRIENDLY MODE",
+    promoTitle: "Gentle Yoga for Seniors",
+    promoDesc: "Gentle, guided yoga sessions designed to support comfortable movement, flexibility, mobility, and balance.",
+    promoBtn: "Explore Senior Yoga",
+    backBtn: "Back to Dashboard",
+    phaseTag: "Camera starts only on Start Session",
+    heroPill: "COMFORT-FIRST WELLNESS",
+    heroHeading: "Gentle Yoga for Seniors",
+    heroDesc: "Welcome to a calm, unhurried space created for comfortable movement, gentle flexibility, joint mobility, and steady balance. Move at your own pace and choose the support that feels best for you.",
+    heroReassure: "No competition, no rushing, and no camera monitoring yet — simply pick your preferred style below.",
+    modesHeading: "Choose Your Comfortable Practice Mode",
+    modesLead: "Select the option that feels safest and most enjoyable for your body today.",
+    chairBadge: "SEATED SUPPORT",
+    chairTitle: "Chair-Based Yoga",
+    chairDesc: "Gentle exercises performed while seated on a stable, sturdy chair without wheels. Ideal for comfortable stretching, breathing, and upper-body mobility with full support.",
+    chairBtnSelect: "Select Chair-Based Yoga",
+    chairBtnSelected: "Chair-Based Yoga Selected",
+    standingBadge: "STEADY BALANCE",
+    standingTitle: "Supported Standing Yoga",
+    standingDesc: "Gentle standing movements performed beside a stable chair, counter, or wall for extra balance support. Designed for comfortable posture, leg strength, and calm confidence.",
+    standingBtnSelect: "Select Supported Standing Yoga",
+    standingBtnSelected: "Supported Standing Selected",
+    selectedPill: "Selected",
+    bothTitle: "Would you like to explore both options?",
+    bothDesc: "Switch comfortably between Chair-Based and Supported Standing yoga whenever you wish.",
+    bothBtn: "Explore Both Modes",
+    bothBtnSelected: "Exploring Both Modes",
+    prefsHeading: "Your Comfort Preferences",
+    prefsLead: "Adjust your preferred practice mode and language at any time.",
+    prefModeLabel: "Preferred Practice Mode",
+    prefModeHelp: "Choose Chair-Based, Supported Standing, or Both.",
+    optChair: "Chair-Based Yoga",
+    optStanding: "Supported Standing Yoga",
+    optBoth: "Both Modes",
+    prefLangLabel: "Language",
+    prefLangHelp: "Changes all text and voice guidance across YogaBuddy AI immediately.",
+    selectionTitle: {
+      chair: "Your Current Choice: Chair-Based Yoga",
+      standing: "Your Current Choice: Supported Standing Yoga",
+      both: "Your Current Choice: Both Modes"
+    },
+    selectionDesc: {
+      chair: "Ready to begin! Click Start Seated Arm Raise or Start Session below. Your camera turns on only when you start.",
+      standing: "Ready to begin! Click Start Supported Heel Raise or Start Session below. Your camera turns on only when you start.",
+      both: "Ready to begin! Choose either Seated Arm Raise or Supported Heel Raise below. Your camera turns on only when you click Start Session."
+    },
+    safetyHeading: "Comfort, Respect & Safety First",
+    safetyItems: [
+      "Everyone's body is different — always adapt movements to your own comfort level and physical ability.",
+      "Take your time, pause whenever needed, and stop gently if any movement causes discomfort, pain, or dizziness.",
+      "Use a sturdy, non-rolling chair or solid support on a flat surface when practicing.",
+      "YogaBuddy AI is a gentle wellness companion and does not provide medical supervision or medical advice. Please consult a qualified healthcare professional if you have health concerns."
+    ]
+  },
+  ta: {
+    promoPill: "முதியோருக்கு ஏற்ற பிரிவு",
+    promoTitle: "முதியோருக்கான மென்மையான யோகா",
+    promoDesc: "வசதியான அசைவு, நெகிழ்வுத்தன்மை, மூட்டு இயக்கம் மற்றும் சமநிலைக்கு உதவும் மென்மையான வழிகாட்டப்பட்ட யோகா அமர்வுகள்.",
+    promoBtn: "முதியோர் யோகாவைப் பார்க்கவும்",
+    backBtn: "முகப்புக்குத் திரும்புக",
+    phaseTag: "இங்கு கேமராவோ நேரக்கணிப்பியோ தொடங்காது",
+    heroPill: "வசதியே முதன்மை",
+    heroHeading: "முதியோருக்கான மென்மையான யோகா",
+    heroDesc: "வசதியான அசைவு, மென்மையான நெகிழ்வுத்தன்மை, மூட்டு இயக்கம் மற்றும் நிலையான சமநிலைக்காக உருவாக்கப்பட்ட அமைதியான பகுதிக்கு வருக. உங்கள் வேகத்தில் நகர்ந்து, உங்களுக்குப் பொருத்தமான ஆதரவைத் தேர்ந்தெடுங்கள்.",
+    heroReassure: "போட்டி இல்லை, அவசரம் இல்லை, இப்போது கேமரா கண்காணிப்பும் இல்லை — கீழே உங்களுக்கு விருப்பமான முறையைத் தேர்ந்தெடுங்கள்.",
+    modesHeading: "உங்களுக்கு வசதியான பயிற்சி முறையைத் தேர்ந்தெடுக்கவும்",
+    modesLead: "இன்று உங்கள் உடலுக்குப் பாதுகாப்பாகவும் மகிழ்ச்சியாகவும் உணரும் விருப்பத்தைத் தேர்ந்தெடுக்கவும்.",
+    chairBadge: "அமர்ந்த நிலை ஆதரவு",
+    chairTitle: "நாற்காலி யோகா",
+    chairDesc: "சக்கரங்கள் இல்லாத உறுதியான நாற்காலியில் அமர்ந்து செய்யும் மென்மையான பயிற்சிகள். முழு ஆதரவுடன் நீட்சி, சுவாசம் மற்றும் மேல் உடல் இயக்கத்திற்கு ஏற்றது.",
+    chairBtnSelect: "நாற்காலி யோகாவைத் தேர்ந்தெடு",
+    chairBtnSelected: "நாற்காலி யோகா தேர்ந்தெடுக்கப்பட்டது",
+    standingBadge: "நிலையான சமநிலை",
+    standingTitle: "ஆதரவுடன் நிற்கும் யோகா",
+    standingDesc: "கூடுதல் சமநிலை ஆதரவுக்காக உறுதியான நாற்காலி, மேசை அல்லது சுவருக்கு அருகில் நின்று செய்யும் மென்மையான அசைவுகள். வசதியான தோரணை மற்றும் நம்பிக்கைக்கு ஏற்றது.",
+    standingBtnSelect: "ஆதரவுடன் நிற்கும் யோகாவைத் தேர்ந்தெடு",
+    standingBtnSelected: "ஆதரவுடன் நிற்கும் யோகா தேர்ந்தெடுக்கப்பட்டது",
+    selectedPill: "தேர்ந்தெடுக்கப்பட்டது",
+    bothTitle: "இரண்டு முறைகளையும் ஆராய விரும்புகிறீர்களா?",
+    bothDesc: "நீங்கள் விரும்பும்போது நாற்காலி யோகா மற்றும் ஆதரவுடன் நிற்கும் யோகா ஆகியவற்றிற்கு இடையே வசதியாக மாறலாம்.",
+    bothBtn: "இரண்டு முறைகளையும் பார்",
+    bothBtnSelected: "இரண்டு முறைகளும் தேர்ந்தெடுக்கப்பட்டன",
+    prefsHeading: "உங்கள் வசதி விருப்பங்கள்",
+    prefsLead: "உங்களுக்கு விருப்பமான பயிற்சி முறை மற்றும் மொழியை எப்போது வேண்டுமானாலும் மாற்றலாம்.",
+    prefModeLabel: "விருப்பமான பயிற்சி முறை",
+    prefModeHelp: "நாற்காலி யோகா, ஆதரவுடன் நிற்கும் யோகா அல்லது இரண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.",
+    optChair: "நாற்காலி யோகா",
+    optStanding: "ஆதரவுடன் நிற்கும் யோகா",
+    optBoth: "இரண்டு முறைகளும்",
+    prefLangLabel: "மொழி",
+    prefLangHelp: "YogaBuddy AI முழுவதும் உரை மற்றும் குரல் வழிகாட்டுதலை உடனே மாற்றுகிறது.",
+    selectionTitle: {
+      chair: "உங்கள் தற்போதைய தேர்வு: நாற்காலி யோகா",
+      standing: "உங்கள் தற்போதைய தேர்வு: ஆதரவுடன் நிற்கும் யோகா",
+      both: "உங்கள் தற்போதைய தேர்வு: இரண்டு முறைகளும்"
+    },
+    selectionDesc: {
+      chair: "தொடங்கத் தயார்! கீழே உள்ள நாற்காலி கை உயர்த்தலைத் தொடங்கு பொத்தானை அழுத்தவும். அப்போதுதான் கேமரா இயங்கும்.",
+      standing: "தொடங்கத் தயார்! கீழே உள்ள ஆதரவுடன் குதிகால் உயர்த்தலைத் தொடங்கு பொத்தானை அழுத்தவும். அப்போதுதான் கேமரா இயங்கும்.",
+      both: "தொடங்கத் தயார்! நாற்காலி கை உயர்த்தல் அல்லது ஆதரவுடன் குதிகால் உயர்த்தலைத் தேர்ந்தெடுக்கவும். தொடங்கு பொத்தானை அழுத்தும்போதுதான் கேமரா இயங்கும்."
+    },
+    safetyHeading: "வசதி, மரியாதை & பாதுகாப்பே முதன்மை",
+    safetyItems: [
+      "ஒவ்வொருவரின் உடலும் வேறுபட்டது — எப்போதும் உங்கள் வசதி மற்றும் உடல் திறனுக்கு ஏற்ப அசைவுகளை மாற்றியமைத்துக் கொள்ளுங்கள்.",
+      "நிதானமாகச் செய்யுங்கள், தேவைப்படும்போது இடைவெளி எடுத்துக்கொள்ளுங்கள்; அசௌகரியம், வலி அல்லது தலைசுற்றல் ஏற்பட்டால் மெதுவாக நிறுத்துங்கள்.",
+      "பயிற்சியின்போது சமதளத்தில் உள்ள உறுதியான, சக்கரங்கள் இல்லாத நாற்காலி அல்லது திடமான ஆதரவைப் பயன்படுத்துங்கள்.",
+      "YogaBuddy AI ஒரு மென்மையான நலவாழ்வுத் துணை மட்டுமே; இது மருத்துவக் கண்காணிப்போ மருத்துவ ஆலோசனையோ வழங்காது. உடல்நலக் கவலைகள் இருந்தால் தகுதியான மருத்துவரை அணுகவும்."
+    ]
+  }
+};
+
+function sText() {
+  return SENIOR_I18N[currentLanguage] || SENIOR_I18N.en;
+}
+
+function loadSeniorPreference() {
+  try {
+    const saved = window.localStorage.getItem(SENIOR_MODE_STORAGE_KEY);
+    if (SENIOR_ALLOWED_MODES.includes(saved)) {
+      seniorPreferredMode = saved;
+    }
+  } catch (_) {}
+}
+
+function saveSeniorPreference(mode) {
+  try {
+    window.localStorage.setItem(SENIOR_MODE_STORAGE_KEY, mode);
+  } catch (_) {}
+}
+
+function renderSeniorYogaView() {
+  const s = sText();
+  const isChairOnly = seniorPreferredMode === "chair";
+  const isStandingOnly = seniorPreferredMode === "standing";
+  const isBoth = seniorPreferredMode === "both";
+
+  // Highlight ONLY the actively selected card; keep Both visually distinct on the Both bar
+  // so toggling between Chair-Based and Supported Standing is always unmistakable.
+  if (seniorCardChair) {
+    seniorCardChair.classList.toggle("is-selected", isChairOnly);
+    seniorCardChair.classList.toggle("is-included", isBoth);
+  }
+  if (seniorCardStanding) {
+    seniorCardStanding.classList.toggle("is-selected", isStandingOnly);
+    seniorCardStanding.classList.toggle("is-included", isBoth);
+  }
+  if (seniorChairCheck) {
+    seniorChairCheck.hidden = !isChairOnly;
+    seniorChairCheck.textContent = s.selectedPill;
+  }
+  if (seniorStandingCheck) {
+    seniorStandingCheck.hidden = !isStandingOnly;
+    seniorStandingCheck.textContent = s.selectedPill;
+  }
+  if (seniorSelectChairBtn) {
+    seniorSelectChairBtn.setAttribute("aria-pressed", String(isChairOnly));
+    seniorSelectChairBtn.textContent = isChairOnly ? s.chairBtnSelected : s.chairBtnSelect;
+  }
+  if (seniorSelectStandingBtn) {
+    seniorSelectStandingBtn.setAttribute("aria-pressed", String(isStandingOnly));
+    seniorSelectStandingBtn.textContent = isStandingOnly ? s.standingBtnSelected : s.standingBtnSelect;
+  }
+  if (seniorSelectBothBtn) {
+    seniorSelectBothBtn.classList.toggle("is-selected", isBoth);
+    seniorSelectBothBtn.setAttribute("aria-pressed", String(isBoth));
+    seniorSelectBothBtn.textContent = isBoth ? s.bothBtnSelected : s.bothBtn;
+  }
+  if (seniorPrefModeSelect) seniorPrefModeSelect.value = seniorPreferredMode;
+  if (seniorExerciseSelect) {
+    if (isChairOnly) seniorExerciseSelect.value = "seated_arm_raise";
+    else if (isStandingOnly) seniorExerciseSelect.value = "supported_heel_raise";
+  }
+  if (seniorLanguageSelect) seniorLanguageSelect.value = currentLanguage;
+  if (seniorSelectionTitle) seniorSelectionTitle.textContent = s.selectionTitle[seniorPreferredMode];
+  if (seniorSelectionDesc) seniorSelectionDesc.textContent = s.selectionDesc[seniorPreferredMode];
+}
+
+function setSeniorPracticeMode(mode, persist = true) {
+  if (!SENIOR_ALLOWED_MODES.includes(mode)) return;
+  seniorPreferredMode = mode;
+  if (mode === "chair" && seniorExerciseSelect) {
+    seniorExerciseSelect.value = "seated_arm_raise";
+  } else if (mode === "standing" && seniorExerciseSelect) {
+    seniorExerciseSelect.value = "supported_heel_raise";
+  }
+  if (persist) saveSeniorPreference(mode);
+  renderSeniorYogaView();
+}
+
+function applySeniorLanguage() {
+  const s = sText();
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  setText("seniorPromoPill", s.promoPill);
+  setText("seniorPromoTitle", s.promoTitle);
+  setText("seniorPromoDesc", s.promoDesc);
+  setText("exploreSeniorYogaBtnText", s.promoBtn);
+  setText("seniorBackBtnText", s.backBtn);
+  setText("seniorPhaseTag", s.phaseTag);
+  setText("seniorHeroPill", s.heroPill);
+  setText("seniorHeroHeading", s.heroHeading);
+  setText("seniorHeroDesc", s.heroDesc);
+  setText("seniorHeroReassure", s.heroReassure);
+  setText("seniorModesHeading", s.modesHeading);
+  setText("seniorModesLead", s.modesLead);
+  setText("seniorChairBadge", s.chairBadge);
+  setText("seniorChairTitle", s.chairTitle);
+  setText("seniorChairDesc", s.chairDesc);
+  setText("seniorStandingBadge", s.standingBadge);
+  setText("seniorStandingTitle", s.standingTitle);
+  setText("seniorStandingDesc", s.standingDesc);
+  setText("seniorBothTitle", s.bothTitle);
+  setText("seniorBothDesc", s.bothDesc);
+  setText("seniorPrefsHeading", s.prefsHeading);
+  setText("seniorPrefsLead", s.prefsLead);
+  setText("seniorPrefModeLabel", s.prefModeLabel);
+  setText("seniorPrefModeHelp", s.prefModeHelp);
+  setText("seniorOptChair", s.optChair);
+  setText("seniorOptStanding", s.optStanding);
+  setText("seniorOptBoth", s.optBoth);
+  setText("seniorPrefLangLabel", s.prefLangLabel);
+  setText("seniorPrefLangHelp", s.prefLangHelp);
+  setText("seniorSafetyHeading", s.safetyHeading);
+  s.safetyItems.forEach((item, idx) => {
+    setText(`seniorSafetyItem${idx + 1}`, item);
+  });
+  renderSeniorYogaView();
+  if (typeof applySeniorTrainerLanguage === "function") {
+    applySeniorTrainerLanguage();
+  }
+}
+
+let seniorYogaEventsBound = false;
+
+function initSeniorYogaEvents() {
+  if (seniorYogaEventsBound) return;
+  seniorYogaEventsBound = true;
+
+  if (seniorSelectChairBtn) {
+    seniorSelectChairBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setSeniorPracticeMode("chair", true);
+    });
+  }
+  if (seniorSelectStandingBtn) {
+    seniorSelectStandingBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setSeniorPracticeMode("standing", true);
+    });
+  }
+  if (seniorSelectBothBtn) {
+    seniorSelectBothBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setSeniorPracticeMode("both", true);
+    });
+  }
+  if (seniorCardChair) {
+    seniorCardChair.addEventListener("click", (event) => {
+      if (event.target.closest("button")) return;
+      setSeniorPracticeMode("chair", true);
+    });
+  }
+  if (seniorCardStanding) {
+    seniorCardStanding.addEventListener("click", (event) => {
+      if (event.target.closest("button")) return;
+      setSeniorPracticeMode("standing", true);
+    });
+  }
+  if (seniorPrefModeSelect) {
+    seniorPrefModeSelect.addEventListener("change", (event) => {
+      setSeniorPracticeMode(event.target.value, true);
+    });
+  }
+  if (seniorLanguageSelect) {
+    seniorLanguageSelect.addEventListener("change", (event) => {
+      applyLanguage(event.target.value, true);
+    });
+  }
+  if (typeof initSeniorTrainerEvents === "function") {
+    initSeniorTrainerEvents();
+  }
+}
+
+/* ---------- Milestone 7.2: Camera-Based Elderly Yoga AI Trainer ---------- */
+
+const SENIOR_TARGET_REPS_STORAGE_KEY = "yogabuddy_senior_target_reps_v1";
+
+const SENIOR_EXERCISE_CONFIG = {
+  minLandmarkVisibility: 0.48,
+  voiceCooldownMs: 4200,
+  defaultTargetReps: 5,
+  allowedTargetReps: [3, 5, 8, 10, 12],
+  armRaise: {
+    // Wrist elevation relative to shoulder, normalized by shoulder width.
+    // Positive = wrist above shoulder; negative = wrist below shoulder.
+    // Configurable gentle thresholds with hysteresis to avoid partial/double counts.
+    loweredRatio: -0.58,
+    raisingRatio: -0.40,
+    raisedRatio: -0.08,
+    releaseRatio: -0.18,
+    minRaisedFrames: 2,
+    minLoweredFrames: 2,
+    maxTorsoLeanDeg: 22,
+    maxStabilitySpread: 0.14,
+    smoothingFrames: 4
+  },
+  heelRaise: {
+    // Baseline-relative ankle/heel vertical lift normalized by hip-to-ankle span.
+    minLiftRatio: 0.034,
+    raisedHoldRatio: 0.024,
+    loweredRatio: 0.014,
+    minRaisedFrames: 2,
+    minLoweredFrames: 2,
+    maxTorsoLeanDeg: 20,
+    maxStabilitySpread: 0.022,
+    baselineFrames: 10,
+    smoothingFrames: 4
+  }
+};
+
+const SENIOR_TRAINER_I18N = {
+  en: {
+    startChairBtn: "Start Seated Arm Raise",
+    startStandingBtn: "Start Supported Heel Raise",
+    exSelectLabel: "Choose Exercise",
+    exOptArm: "Chair-Based: Seated Arm Raise",
+    exOptHeel: "Supported Standing: Supported Heel Raise",
+    startSessionBtn: "Start Session",
+    pauseBtn: "Pause Session",
+    resumeBtn: "Resume Session",
+    switchExBtn: "Switch Exercise",
+    stopBtn: "Stop Session",
+    timerLabel: "Session Time",
+    camPlaceholderTitle: "Preparing gentle guidance camera",
+    camPlaceholderSub: "Camera permission is requested only after you start.",
+    camLoadingModel: "Loading gentle pose detection model…",
+    camRequesting: "Requesting webcam permission…",
+    camActive: "Camera active. Move slowly and comfortably.",
+    camPaused: "Session paused. Take your time and resume when ready.",
+    camStopped: "Session stopped. Camera turned off safely.",
+    camDisconnected: "Camera disconnected. Check your webcam and try again.",
+    camPermDenied: "Camera permission was denied. Please allow camera access in your browser settings to start.",
+    camNotFound: "No camera was found on this device. Connect a webcam and try again.",
+    camBusy: "Your camera appears to be in use by another app. Close it and try again.",
+    camGenericError: (msg) => `Unable to start camera: ${msg}`,
+    voiceNote: "Voice encouragement uses your selected language with gentle cooldowns.",
+    confidenceNote: "Undetected or low-confidence landmarks are never marked as errors.",
+    instructionsTitle: "How to do this exercise gently",
+    miniSafetyTitle: "Safety Reminder",
+    miniSafetyText: "This is not medical supervision. Stop immediately if you feel pain, dizziness, or breathlessness. Use a sturdy, non-rolling chair or solid nearby support. The camera cannot verify whether you are holding the chair, detect falls, or monitor vital signs.",
+    statusGreen: "Good",
+    statusAmber: "Checking / Gentle Cue",
+    statusRed: "Pause & Adjust",
+    movementsLabel: (n, target) => `Reps: ${n} / ${target}`,
+    targetRepsLabel: "Target Repetitions",
+    progressLabel: "Exercise Progress",
+    progressValue: (done, target, pct) => `${done} / ${target} (${pct}%)`,
+    targetReachedMsg: (target) => `Wonderful! You reached your target of ${target} repetitions. Pause, rest, or stop anytime — you are always in control.`,
+    qualityLabels: {
+      tracking: "Tracking",
+      direction: "Direction",
+      completion: "Cycle",
+      stability: "Stability"
+    },
+    qualityValues: {
+      good: "Good",
+      low: "Low",
+      steady: "Steady",
+      adjusting: "Adjusting",
+      raising: "Raising",
+      holding: "Holding",
+      lowering: "Lowering",
+      resting: "Resting",
+      ready: "Ready",
+      inProgress: "In progress",
+      partial: "Partial",
+      complete: "Complete",
+      unknown: "—"
+    },
+    cues: {
+      excellent: "Great movement!",
+      raiseArms: "Try raising your arms gently.",
+      takeYourTime: "Take your time.",
+      pauseMoment: "Let's pause for a moment.",
+      wonderful: "Wonderful effort!",
+      completedMove: "Excellent! One repetition completed.",
+      partialMove: "Take your time. Try completing the gentle raise and lower when comfortable.",
+      targetReached: (target) => `Wonderful effort! You completed your target of ${target} repetitions. Rest whenever you like.`,
+      lowConfidence: "Take your time. Keep your body gently in view.",
+      leanAdjust: "Let's pause for a moment. Sit or stand comfortably upright.",
+      calibrateHeels: "Stand comfortably with both feet flat to calibrate your starting position.",
+      raiseHeels: "Gently lift your heels when you feel steady, or take your time.",
+      lowerHeels: "Slowly lower your heels back down with control.",
+      paused: "Let's pause for a moment. Resume whenever you feel ready.",
+      sessionStarted: (title) => `Starting ${title}. Take your time and move comfortably.`,
+      sessionStopped: "Session stopped. Wonderful effort today!"
+    },
+    phases: {
+      waiting: "Waiting for landmarks…",
+      checking: "Tracking gently…",
+      armsResting: "Arms resting comfortably",
+      armsLifting: "Gently raising arms",
+      armsRaised: "Arms raised comfortably",
+      calibrating: (done, total) => `Calibrating standing baseline (${done}/${total})…`,
+      heelsDown: "Heels resting on the floor",
+      heelsRaised: "Heels lifted gently",
+      paused: "Paused — take a comfortable breath"
+    },
+    exercises: {
+      seated_arm_raise: {
+        modeBadge: "CHAIR-BASED YOGA",
+        title: "Seated Arm Raise",
+        instructions: [
+          "Sit comfortably on a sturdy, non-rolling chair with both feet flat on the floor.",
+          "Relax your shoulders and keep your upper body comfortably upright.",
+          "Slowly raise one or both arms only as high as feels easy for you.",
+          "Lower your arms gently back down at your own pace.",
+          "Stop immediately if you feel any pain, dizziness, or breathlessness."
+        ]
+      },
+      supported_heel_raise: {
+        modeBadge: "SUPPORTED STANDING YOGA",
+        title: "Supported Heel Raise",
+        instructions: [
+          "Stand comfortably beside a sturdy chair, counter, or wall for balance support.",
+          "Rest a hand lightly on your support — note the camera cannot verify whether you are holding it.",
+          "Slowly lift your heels slightly off the floor while keeping your knees softly straight.",
+          "Gently lower your heels back to the floor with control.",
+          "Stop immediately if you feel unsteady, dizzy, breathless, or in pain."
+        ]
+      }
+    }
+  },
+  ta: {
+    startChairBtn: "நாற்காலி கை உயர்த்தலைத் தொடங்கு",
+    startStandingBtn: "ஆதரவுடன் குதிகால் உயர்த்தலைத் தொடங்கு",
+    exSelectLabel: "பயிற்சியைத் தேர்ந்தெடுங்கள்",
+    exOptArm: "நாற்காலி: அமர்ந்த கை உயர்த்தல்",
+    exOptHeel: "ஆதரவுடன் நிற்கும்: குதிகால் உயர்த்தல்",
+    startSessionBtn: "பயிற்சியைத் தொடங்கு",
+    pauseBtn: "இடைநிறுத்து",
+    resumeBtn: "மீண்டும் தொடங்கு",
+    switchExBtn: "பயிற்சியை மாற்று",
+    stopBtn: "பயிற்சியை நிறுத்து",
+    timerLabel: "பயிற்சி நேரம்",
+    camPlaceholderTitle: "மென்மையான வழிகாட்டல் கேமரா தயாராகிறது",
+    camPlaceholderSub: "நீங்கள் தொடங்கிய பிறகே கேமரா அனுமதி கேட்கப்படும்.",
+    camLoadingModel: "உடல் கண்காணிப்பு மாதிரி ஏற்றப்படுகிறது…",
+    camRequesting: "கேமரா அனுமதி கோரப்படுகிறது…",
+    camActive: "கேமரா இயங்குகிறது. மெதுவாகவும் வசதியாகவும் செய்யுங்கள்.",
+    camPaused: "பயிற்சி இடைநிறுத்தப்பட்டது. தயாராக இருக்கும்போது மீண்டும் தொடங்குங்கள்.",
+    camStopped: "பயிற்சி நிறுத்தப்பட்டது. கேமரா பாதுகாப்பாக அணைக்கப்பட்டது.",
+    camDisconnected: "கேமரா துண்டிக்கப்பட்டது. கேமராவைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+    camPermDenied: "கேமரா அனுமதி மறுக்கப்பட்டது. தொடங்க உலாவி அமைப்புகளில் கேமரா அனுமதியை அளிக்கவும்.",
+    camNotFound: "இந்தச் சாதனத்தில் கேமரா கிடைக்கவில்லை.",
+    camBusy: "மற்றொரு செயலி கேமராவைப் பயன்படுத்துகிறது. அதை மூடி மீண்டும் முயற்சிக்கவும்.",
+    camGenericError: (msg) => `கேமராவைத் தொடங்க முடியவில்லை: ${msg}`,
+    voiceNote: "உங்கள் மொழியில் மென்மையான இடைவெளியுடன் குரல் ஊக்குவிப்பு வழங்கப்படும்.",
+    confidenceNote: "தெரியாத அல்லது தெளிவற்ற புள்ளிகள் தவறாகக் கணக்கிடப்படாது.",
+    instructionsTitle: "இந்தப் பயிற்சியை மென்மையாகச் செய்வது எப்படி",
+    miniSafetyTitle: "பாதுகாப்பு நினைவூட்டல்",
+    miniSafetyText: "இது மருத்துவக் கண்காணிப்பு அல்ல. வலி, தலைசுற்றல் அல்லது மூச்சுத்திணறல் ஏற்பட்டால் உடனே நிறுத்துங்கள். உறுதியான, சக்கரங்கள் இல்லாத நாற்காலி அல்லது திடமான ஆதரவைப் பயன்படுத்துங்கள். நீங்கள் நாற்காலியைப் பிடித்திருக்கிறீர்களா என்றோ, விழுவதையோ, உடல்நல அளவீடுகளையோ கேமரா கண்காணிக்க முடியாது.",
+    statusGreen: "நன்று",
+    statusAmber: "சரிபார்க்கிறது / மென்மையான குறிப்பு",
+    statusRed: "சற்று நிறுத்திச் சரிசெய்க",
+    movementsLabel: (n, target) => `எண்ணிக்கை: ${n} / ${target}`,
+    targetRepsLabel: "இலக்கு எண்ணிக்கை",
+    progressLabel: "பயிற்சி முன்னேற்றம்",
+    progressValue: (done, target, pct) => `${done} / ${target} (${pct}%)`,
+    targetReachedMsg: (target) => `அற்புதம்! நீங்கள் ${target} முறை இலக்கை அடைந்துவிட்டீர்கள். விரும்பியபோது ஓய்வெடுக்கலாம் அல்லது நிறுத்தலாம்.`,
+    qualityLabels: {
+      tracking: "கண்காணிப்பு",
+      direction: "திசை",
+      completion: "சுழற்சி",
+      stability: "நிலைத்தன்மை"
+    },
+    qualityValues: {
+      good: "நன்று",
+      low: "குறைவு",
+      steady: "நிலையானது",
+      adjusting: "சரிசெய்கிறது",
+      raising: "உயர்கிறது",
+      holding: "நிறுத்தம்",
+      lowering: "இறங்குகிறது",
+      resting: "ஓய்வு",
+      ready: "தயார்",
+      inProgress: "நடைபெறுகிறது",
+      partial: "பகுதி",
+      complete: "முழுமை",
+      unknown: "—"
+    },
+    cues: {
+      excellent: "அருமையான அசைவு!",
+      raiseArms: "உங்கள் கைகளை மென்மையாக உயர்த்த முயற்சிக்கவும்.",
+      takeYourTime: "அவசரப்படாமல் நிதானமாகச் செய்யுங்கள்.",
+      pauseMoment: "ஒரு கணம் ஓய்வெடுக்கலாம்.",
+      wonderful: "மிக அற்புதமான முயற்சி!",
+      completedMove: "அருமை! ஒரு முறை வெற்றிகரமாக முடிந்தது.",
+      partialMove: "நிதானமாகச் செய்யுங்கள். வசதியாக இருக்கும்போது முழுமையாக உயர்த்தி இறக்க முயற்சிக்கவும்.",
+      targetReached: (target) => `அற்புதமான முயற்சி! ${target} முறை இலக்கை முடித்துவிட்டீர்கள். விரும்பியபோது ஓய்வெடுங்கள்.`,
+      lowConfidence: "நிதானமாகச் செய்யுங்கள். உங்கள் உடல் கேமராவில் தெரியும்படி இருங்கள்.",
+      leanAdjust: "ஒரு கணம் நிறுத்தி, வசதியாக நேராக அமருங்கள் அல்லது நில்லுங்கள்.",
+      calibrateHeels: "இரண்டு கால்களையும் தரையில் சமமாக வைத்துத் தொடக்க நிலையை அளவிடவும்.",
+      raiseHeels: "நிலையாக உணரும்போது மெதுவாகக் குதிகால்களை உயர்த்துங்கள்.",
+      lowerHeels: "கட்டுப்பாட்டுடன் மெதுவாகக் குதிகால்களைக் கீழே இறக்குங்கள்.",
+      paused: "ஒரு கணம் ஓய்வெடுக்கலாம். தயாராகும்போது மீண்டும் தொடங்குங்கள்.",
+      sessionStarted: (title) => `${title} தொடங்குகிறது. நிதானமாகவும் வசதியாகவும் செய்யுங்கள்.`,
+      sessionStopped: "பயிற்சி நிறுத்தப்பட்டது. இன்றைய முயற்சி அருமை!"
+    },
+    phases: {
+      waiting: "உடல் புள்ளிகளுக்காகக் காத்திருக்கிறது…",
+      checking: "மென்மையாகக் கண்காணிக்கிறது…",
+      armsResting: "கைகள் ஓய்வாக உள்ளன",
+      armsLifting: "கைகள் மெதுவாக உயர்கின்றன",
+      armsRaised: "கைகள் வசதியாக உயர்த்தப்பட்டுள்ளன",
+      calibrating: (done, total) => `தொடக்க நிலையை அளவிடுகிறது (${done}/${total})…`,
+      heelsDown: "குதிகால்கள் தரையில் உள்ளன",
+      heelsRaised: "குதிகால்கள் மெதுவாக உயர்த்தப்பட்டுள்ளன",
+      paused: "இடைநிறுத்தப்பட்டது — அமைதியாக மூச்சிழுக்கவும்"
+    },
+    exercises: {
+      seated_arm_raise: {
+        modeBadge: "நாற்காலி யோகா",
+        title: "அமர்ந்த கை உயர்த்தல்",
+        instructions: [
+          "சக்கரங்கள் இல்லாத உறுதியான நாற்காலியில் இரு கால்களும் தரையில் படும்படி அமருங்கள்.",
+          "தோள்பட்டைகளைத் தளர்த்தி, உடலை வசதியாக நேராக வைத்திருங்கள்.",
+          "உங்களுக்கு எளிதாகத் தோன்றும் உயரத்திற்கு மட்டும் ஒன்று அல்லது இரண்டு கைகளையும் மெதுவாக உயர்த்துங்கள்.",
+          "உங்கள் வேகத்தில் கைகளை மெதுவாகக் கீழே இறக்குங்கள்.",
+          "வலி, தலைசுற்றல் அல்லது மூச்சுத்திணறல் ஏற்பட்டால் உடனே நிறுத்துங்கள்."
+        ]
+      },
+      supported_heel_raise: {
+        modeBadge: "ஆதரவுடன் நிற்கும் யோகா",
+        title: "ஆதரவுடன் குதிகால் உயர்த்தல்",
+        instructions: [
+          "சமநிலைக்காக உறுதியான நாற்காலி, மேசை அல்லது சுவருக்கு அருகில் வசதியாக நில்லுங்கள்.",
+          "ஒரு கையை ஆதரவின் மீது மென்மையாக வையுங்கள் — நீங்கள் பிடித்திருக்கிறீர்களா என்பதைக் கேமரா உறுதிப்படுத்த முடியாது.",
+          "முழங்கால்களை மென்மையாக நேராக வைத்தபடி குதிகால்களைத் தரையிலிருந்து சிறிது உயர்த்துங்கள்.",
+          "கட்டுப்பாட்டுடன் மெதுவாகக் குதிகால்களை மீண்டும் தரையில் வையுங்கள்.",
+          "சமநிலை தடுமாற்றம், தலைசுற்றல், மூச்சுத்திணறல் அல்லது வலி ஏற்பட்டால் உடனே நிறுத்துங்கள்."
+        ]
+      }
+    }
+  }
+};
+
+function stText() {
+  return SENIOR_TRAINER_I18N[currentLanguage] || SENIOR_TRAINER_I18N.en;
+}
+
+const seniorSessionState = {
+  active: false,
+  paused: false,
+  starting: false,
+  exerciseId: "seated_arm_raise",
+  stream: null,
+  rafId: null,
+  timerId: null,
+  elapsedMs: 0,
+  lastTickMs: null,
+  lastVideoTime: -1,
+  reps: 0,
+  targetReps: SENIOR_EXERCISE_CONFIG.defaultTargetReps,
+  targetReachedAnnounced: false,
+  lastQuality: null,
+  voiceLastKey: null,
+  voiceLastSpokenAt: 0,
+  armRuntime: {
+    samples: [],
+    stage: "lowered",
+    raiseHoldCount: 0,
+    lowerHoldCount: 0,
+    prevValue: null
+  },
+  heelRuntime: {
+    baselineSamples: [],
+    baselineAvgRatio: null,
+    samples: [],
+    stage: "lowered",
+    raiseHoldCount: 0,
+    lowerHoldCount: 0,
+    prevValue: null
+  }
+};
+
+function computeBufferSpread(samples) {
+  if (!Array.isArray(samples) || samples.length < 2) return 0;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of samples) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return max - min;
+}
+
+function loadSeniorTargetReps() {
+  try {
+    const raw = Number(window.localStorage.getItem(SENIOR_TARGET_REPS_STORAGE_KEY));
+    if (SENIOR_EXERCISE_CONFIG.allowedTargetReps.includes(raw)) {
+      seniorSessionState.targetReps = raw;
+    }
+  } catch (_) {}
+}
+
+function saveSeniorTargetReps(val) {
+  try {
+    window.localStorage.setItem(SENIOR_TARGET_REPS_STORAGE_KEY, String(val));
+  } catch (_) {}
+}
+
+function isSeniorLmVisible(lm, minVis = SENIOR_EXERCISE_CONFIG.minLandmarkVisibility) {
+  return Boolean(lm && typeof lm.visibility === "number" && lm.visibility >= minVis && lm.x >= -0.05 && lm.x <= 1.05 && lm.y >= -0.05 && lm.y <= 1.05);
+}
+
+/**
+ * Separate elderly-yoga evaluator: Seated Arm Raise.
+ * Tracks shoulders (11,12), elbows (13,14), and wrists (15,16) — plus hips (23,24)
+ * only for optional gentle torso-lean check. Never marks missing/low-confidence
+ * landmarks as red/incorrect, and never forces a rigid overhead range of motion.
+ */
+function evaluateSeatedArmRaise(landmarks, aspectRatio = 4 / 3, runtime = null) {
+  const cfg = SENIOR_EXERCISE_CONFIG.armRaise;
+  const minVis = SENIOR_EXERCISE_CONFIG.minLandmarkVisibility;
+  const lowQuality = { tracking: "low", direction: "unknown", completion: "ready", stability: "unknown" };
+  if (!Array.isArray(landmarks) || landmarks.length < 17) {
+    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+  }
+
+  const lSh = landmarks[11];
+  const rSh = landmarks[12];
+  const lEl = landmarks[13];
+  const rEl = landmarks[14];
+  const lWr = landmarks[15];
+  const rWr = landmarks[16];
+
+  const hasShoulders = isSeniorLmVisible(lSh, minVis) && isSeniorLmVisible(rSh, minVis);
+  const leftArmVisible = isSeniorLmVisible(lEl, minVis) && isSeniorLmVisible(lWr, minVis);
+  const rightArmVisible = isSeniorLmVisible(rEl, minVis) && isSeniorLmVisible(rWr, minVis);
+
+  if (!hasShoulders || (!leftArmVisible && !rightArmVisible)) {
+    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+  }
+
+  // Optional gentle sideways lean check only when hips are also clearly visible.
+  const lHip = landmarks[23];
+  const rHip = landmarks[24];
+  if (isSeniorLmVisible(lHip, minVis) && isSeniorLmVisible(rHip, minVis)) {
+    const shMidX = (lSh.x + rSh.x) / 2;
+    const shMidY = (lSh.y + rSh.y) / 2;
+    const hipMidX = (lHip.x + rHip.x) / 2;
+    const hipMidY = (lHip.y + rHip.y) / 2;
+    const dx = (shMidX - hipMidX) * aspectRatio;
+    const dy = hipMidY - shMidY;
+    if (dy > 0.05) {
+      const leanDeg = Math.abs((Math.atan2(dx, dy) * 180) / Math.PI);
+      if (leanDeg > cfg.maxTorsoLeanDeg) {
+        return {
+          status: "red",
+          reason: "torso_lean",
+          phase: "checking",
+          cueKey: "leanAdjust",
+          leanDeg,
+          completedRep: false,
+          partialRep: false,
+          quality: { tracking: "good", direction: "unknown", completion: "inProgress", stability: "adjusting" }
+        };
+      }
+    }
+  }
+
+  const shoulderWidth = Math.max(
+    0.08,
+    Math.hypot((lSh.x - rSh.x) * aspectRatio, lSh.y - rSh.y)
+  );
+  const offsets = [];
+  if (leftArmVisible) offsets.push((lSh.y - lWr.y) / shoulderWidth);
+  if (rightArmVisible) offsets.push((rSh.y - rWr.y) / shoulderWidth);
+  let smoothedRatio = Math.max(...offsets);
+
+  let stability = "steady";
+  let direction = "resting";
+  if (runtime) {
+    runtime.samples.push(smoothedRatio);
+    if (runtime.samples.length > cfg.smoothingFrames) runtime.samples.shift();
+    smoothedRatio = runtime.samples.reduce((a, b) => a + b, 0) / runtime.samples.length;
+    const spread = computeBufferSpread(runtime.samples);
+    stability = spread > cfg.maxStabilitySpread ? "adjusting" : "steady";
+    if (runtime.prevValue !== null) {
+      const delta = smoothedRatio - runtime.prevValue;
+      direction = delta > 0.015 ? "raising" : delta < -0.015 ? "lowering" : runtime.stage === "raised" ? "holding" : "resting";
+    }
+    runtime.prevValue = smoothedRatio;
+  }
+
+  // Strict hysteresis state machine: lowered -> raising -> raised -> lowering -> lowered (1 rep)
+  let stage = runtime ? runtime.stage : "lowered";
+  let completedRep = false;
+  let partialRep = false;
+
+  if (runtime) {
+    if (stage === "lowered" || stage === "raising") {
+      if (smoothedRatio >= cfg.raisedRatio) {
+        runtime.raiseHoldCount += 1;
+        runtime.lowerHoldCount = 0;
+        if (runtime.raiseHoldCount >= cfg.minRaisedFrames) {
+          runtime.stage = "raised";
+          stage = "raised";
+        } else {
+          runtime.stage = "raising";
+          stage = "raising";
+        }
+      } else if (smoothedRatio >= cfg.raisingRatio) {
+        runtime.raiseHoldCount = 0;
+        runtime.lowerHoldCount = 0;
+        runtime.stage = "raising";
+        stage = "raising";
+      } else if (smoothedRatio <= cfg.loweredRatio) {
+        runtime.raiseHoldCount = 0;
+        if (stage === "raising") {
+          partialRep = true;
+        }
+        runtime.stage = "lowered";
+        stage = "lowered";
+      }
+    } else if (stage === "raised" || stage === "lowering") {
+      if (smoothedRatio <= cfg.loweredRatio) {
+        runtime.lowerHoldCount += 1;
+        runtime.raiseHoldCount = 0;
+        if (runtime.lowerHoldCount >= cfg.minLoweredFrames) {
+          runtime.stage = "lowered";
+          runtime.lowerHoldCount = 0;
+          stage = "lowered";
+          completedRep = true;
+        } else {
+          runtime.stage = "lowering";
+          stage = "lowering";
+        }
+      } else if (smoothedRatio < cfg.releaseRatio) {
+        runtime.lowerHoldCount = 0;
+        runtime.stage = "lowering";
+        stage = "lowering";
+      } else {
+        // Still comfortably raised — never duplicate-count!
+        runtime.lowerHoldCount = 0;
+        runtime.stage = "raised";
+        stage = "raised";
+      }
+    }
+  } else if (smoothedRatio >= cfg.raisedRatio) {
+    stage = "raised";
+  } else if (smoothedRatio >= cfg.raisingRatio) {
+    stage = "raising";
+  }
+
+  if (completedRep) {
+    return {
+      status: "green",
+      reason: "rep_done",
+      phase: "armsResting",
+      cueKey: "completedMove",
+      heightRatio: smoothedRatio,
+      stage,
+      completedRep: true,
+      partialRep: false,
+      quality: { tracking: "good", direction: "lowering", completion: "complete", stability }
+    };
+  }
+  if (stage === "raised") {
+    return {
+      status: "green",
+      reason: "raised",
+      phase: "armsRaised",
+      cueKey: "excellent",
+      heightRatio: smoothedRatio,
+      stage,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: direction === "lowering" ? "lowering" : "holding", completion: "inProgress", stability }
+    };
+  }
+  if (stage === "raising" || stage === "lowering") {
+    return {
+      status: "green",
+      reason: stage,
+      phase: "armsLifting",
+      cueKey: "wonderful",
+      heightRatio: smoothedRatio,
+      stage,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: stage === "lowering" ? "lowering" : "raising", completion: "inProgress", stability }
+    };
+  }
+  return {
+    status: "amber",
+    reason: partialRep ? "partial" : "resting",
+    phase: "armsResting",
+    cueKey: partialRep ? "partialMove" : "raiseArms",
+    heightRatio: smoothedRatio,
+    stage,
+    completedRep: false,
+    partialRep,
+    quality: { tracking: "good", direction, completion: partialRep ? "partial" : "ready", stability }
+  };
+}
+
+/**
+ * Separate elderly-yoga evaluator: Supported Heel Raise.
+ * Tracks ankles (27,28), knees (25,26), hips (23,24), and shoulders (11,12),
+ * plus optional heels (29,30) for baseline-relative vertical lift detection.
+ * Explicitly NEVER claims to detect whether the user is holding a chair.
+ */
+function evaluateSupportedHeelRaise(landmarks, aspectRatio = 4 / 3, runtime = null) {
+  const cfg = SENIOR_EXERCISE_CONFIG.heelRaise;
+  const minVis = SENIOR_EXERCISE_CONFIG.minLandmarkVisibility;
+  const lowQuality = { tracking: "low", direction: "unknown", completion: "ready", stability: "unknown" };
+  if (!Array.isArray(landmarks) || landmarks.length < 29) {
+    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+  }
+
+  const lSh = landmarks[11];
+  const rSh = landmarks[12];
+  const lHip = landmarks[23];
+  const rHip = landmarks[24];
+  const lKnee = landmarks[25];
+  const rKnee = landmarks[26];
+  const lAnk = landmarks[27];
+  const rAnk = landmarks[28];
+
+  const hasUpper = isSeniorLmVisible(lSh, minVis) && isSeniorLmVisible(rSh, minVis) &&
+    isSeniorLmVisible(lHip, minVis) && isSeniorLmVisible(rHip, minVis);
+  const hasLower = isSeniorLmVisible(lKnee, minVis) && isSeniorLmVisible(rKnee, minVis) &&
+    isSeniorLmVisible(lAnk, minVis) && isSeniorLmVisible(rAnk, minVis);
+
+  if (!hasUpper || !hasLower) {
+    return { status: "amber", reason: "low_confidence", phase: "checking", cueKey: "lowConfidence", completedRep: false, partialRep: false, quality: lowQuality };
+  }
+
+  // Sideways lean deviation check
+  const shMidX = (lSh.x + rSh.x) / 2;
+  const shMidY = (lSh.y + rSh.y) / 2;
+  const hipMidX = (lHip.x + rHip.x) / 2;
+  const hipMidY = (lHip.y + rHip.y) / 2;
+  const dx = (shMidX - hipMidX) * aspectRatio;
+  const dy = hipMidY - shMidY;
+  if (dy > 0.05) {
+    const leanDeg = Math.abs((Math.atan2(dx, dy) * 180) / Math.PI);
+    if (leanDeg > cfg.maxTorsoLeanDeg) {
+      return {
+        status: "red",
+        reason: "torso_lean",
+        phase: "checking",
+        cueKey: "leanAdjust",
+        leanDeg,
+        completedRep: false,
+        partialRep: false,
+        quality: { tracking: "good", direction: "unknown", completion: "inProgress", stability: "adjusting" }
+      };
+    }
+  }
+
+  // Use average ankle Y (and heels 29/30 when clearly visible) normalized by hip-to-ankle height.
+  const ankMidY = (lAnk.y + rAnk.y) / 2;
+  const lHeel = landmarks[29];
+  const rHeel = landmarks[30];
+  const heelsVisible = isSeniorLmVisible(lHeel, minVis) && isSeniorLmVisible(rHeel, minVis);
+  const footY = heelsVisible ? (lHeel.y + rHeel.y) / 2 : ankMidY;
+  const bodySpan = Math.max(0.15, ankMidY - hipMidY);
+  const normFootPos = footY;
+
+  if (runtime && runtime.baselineAvgRatio === null) {
+    runtime.baselineSamples.push(normFootPos);
+    if (runtime.baselineSamples.length >= cfg.baselineFrames) {
+      runtime.baselineAvgRatio =
+        runtime.baselineSamples.reduce((a, b) => a + b, 0) / runtime.baselineSamples.length;
+    }
+    return {
+      status: "amber",
+      reason: "calibrating",
+      phase: "calibrating",
+      calDone: runtime.baselineSamples.length,
+      calTotal: cfg.baselineFrames,
+      cueKey: "calibrateHeels",
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: "resting", completion: "ready", stability: "steady" }
+    };
+  }
+
+  let liftRatio = runtime ? (runtime.baselineAvgRatio - normFootPos) / bodySpan : 0;
+  let stability = "steady";
+  let direction = "resting";
+  if (runtime) {
+    runtime.samples.push(liftRatio);
+    if (runtime.samples.length > cfg.smoothingFrames) runtime.samples.shift();
+    liftRatio = runtime.samples.reduce((a, b) => a + b, 0) / runtime.samples.length;
+    const spread = computeBufferSpread(runtime.samples);
+    stability = spread > cfg.maxStabilitySpread ? "adjusting" : "steady";
+    if (runtime.prevValue !== null) {
+      const delta = liftRatio - runtime.prevValue;
+      direction = delta > 0.004 ? "raising" : delta < -0.004 ? "lowering" : runtime.stage === "raised" ? "holding" : "resting";
+    }
+    runtime.prevValue = liftRatio;
+  }
+
+  let stage = runtime ? runtime.stage : "lowered";
+  let completedRep = false;
+  let partialRep = false;
+
+  if (runtime) {
+    if (stage === "lowered" || stage === "raising") {
+      if (liftRatio >= cfg.minLiftRatio) {
+        runtime.raiseHoldCount += 1;
+        runtime.lowerHoldCount = 0;
+        if (runtime.raiseHoldCount >= cfg.minRaisedFrames) {
+          runtime.stage = "raised";
+          stage = "raised";
+        } else {
+          runtime.stage = "raising";
+          stage = "raising";
+        }
+      } else if (liftRatio > cfg.loweredRatio) {
+        runtime.raiseHoldCount = 0;
+        runtime.lowerHoldCount = 0;
+        runtime.stage = "raising";
+        stage = "raising";
+      } else {
+        runtime.raiseHoldCount = 0;
+        if (stage === "raising") partialRep = true;
+        runtime.stage = "lowered";
+        stage = "lowered";
+      }
+    } else if (stage === "raised" || stage === "lowering") {
+      if (liftRatio <= cfg.loweredRatio) {
+        runtime.lowerHoldCount += 1;
+        runtime.raiseHoldCount = 0;
+        if (runtime.lowerHoldCount >= cfg.minLoweredFrames) {
+          runtime.stage = "lowered";
+          runtime.lowerHoldCount = 0;
+          stage = "lowered";
+          completedRep = true;
+        } else {
+          runtime.stage = "lowering";
+          stage = "lowering";
+        }
+      } else if (liftRatio < cfg.raisedHoldRatio) {
+        runtime.lowerHoldCount = 0;
+        runtime.stage = "lowering";
+        stage = "lowering";
+      } else {
+        // Still holding raised — never duplicate-count!
+        runtime.lowerHoldCount = 0;
+        runtime.stage = "raised";
+        stage = "raised";
+      }
+    }
+  } else if (liftRatio >= cfg.minLiftRatio) {
+    stage = "raised";
+  }
+
+  if (completedRep) {
+    return {
+      status: "green",
+      reason: "rep_done",
+      phase: "heelsDown",
+      cueKey: "completedMove",
+      liftRatio,
+      stage,
+      completedRep: true,
+      partialRep: false,
+      quality: { tracking: "good", direction: "lowering", completion: "complete", stability }
+    };
+  }
+  if (stage === "raised") {
+    return {
+      status: "green",
+      reason: "heels_raised",
+      phase: "heelsRaised",
+      cueKey: "excellent",
+      liftRatio,
+      stage,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: direction === "lowering" ? "lowering" : "holding", completion: "inProgress", stability }
+    };
+  }
+  if (stage === "raising" || stage === "lowering") {
+    return {
+      status: "green",
+      reason: stage,
+      phase: stage === "lowering" ? "heelsDown" : "heelsRaised",
+      cueKey: stage === "lowering" ? "lowerHeels" : "wonderful",
+      liftRatio,
+      stage,
+      completedRep: false,
+      partialRep: false,
+      quality: { tracking: "good", direction: stage === "lowering" ? "lowering" : "raising", completion: "inProgress", stability }
+    };
+  }
+  return {
+    status: "amber",
+    reason: partialRep ? "partial" : "heels_down",
+    phase: "heelsDown",
+    cueKey: partialRep ? "partialMove" : "raiseHeels",
+    liftRatio,
+    stage,
+    completedRep: false,
+    partialRep,
+    quality: { tracking: "good", direction, completion: partialRep ? "partial" : "ready", stability }
+  };
+}
+
+function speakSeniorCue(cueKey, text, force = false) {
+  const now = Date.now();
+  if (!force) {
+    if (cueKey === seniorSessionState.voiceLastKey && now - seniorSessionState.voiceLastSpokenAt < SENIOR_EXERCISE_CONFIG.voiceCooldownMs * 2.5) {
+      return false;
+    }
+    if (now - seniorSessionState.voiceLastSpokenAt < SENIOR_EXERCISE_CONFIG.voiceCooldownMs) {
+      return false;
+    }
+  }
+  const spoke = speakFeedback(`senior_${cueKey}`, text, now, { force, isInfo: true });
+  if (spoke) {
+    seniorSessionState.voiceLastKey = cueKey;
+    seniorSessionState.voiceLastSpokenAt = now;
+  }
+  return spoke;
+}
+
+function syncSeniorCameraLayout() {
+  if (!seniorWebcam || !seniorOutput || !seniorCameraBox) return;
+  if (!seniorWebcam.videoWidth || !seniorWebcam.videoHeight) return;
+  seniorOutput.width = seniorWebcam.videoWidth;
+  seniorOutput.height = seniorWebcam.videoHeight;
+  seniorCameraBox.style.setProperty("--cam-ratio", `${seniorWebcam.videoWidth} / ${seniorWebcam.videoHeight}`);
+}
+
+function drawSeniorSkeleton(landmarks, status) {
+  if (!seniorOutput) return;
+  const sCtx = seniorOutput.getContext("2d");
+  if (!sCtx) return;
+  sCtx.clearRect(0, 0, seniorOutput.width, seniorOutput.height);
+  if (!landmarks) return;
+
+  const strokeColor =
+    status === "green" ? "#36e27b" : status === "red" ? "#ef4444" : "#f5b942";
+  sCtx.lineWidth = 4;
+  sCtx.strokeStyle = strokeColor;
+  sCtx.fillStyle = "#ffcf40";
+
+  for (const [start, end] of connections) {
+    const a = landmarks[start];
+    const b = landmarks[end];
+    if (a && b && a.visibility >= SENIOR_EXERCISE_CONFIG.minLandmarkVisibility && b.visibility >= SENIOR_EXERCISE_CONFIG.minLandmarkVisibility) {
+      sCtx.beginPath();
+      sCtx.moveTo(a.x * seniorOutput.width, a.y * seniorOutput.height);
+      sCtx.lineTo(b.x * seniorOutput.width, b.y * seniorOutput.height);
+      sCtx.stroke();
+    }
+  }
+  for (const pt of landmarks) {
+    if (pt && pt.visibility >= SENIOR_EXERCISE_CONFIG.minLandmarkVisibility) {
+      sCtx.beginPath();
+      sCtx.arc(pt.x * seniorOutput.width, pt.y * seniorOutput.height, 5, 0, Math.PI * 2);
+      sCtx.fill();
+    }
+  }
+}
+
+function renderSeniorProgressUI() {
+  const st = stText();
+  const target = Math.max(1, seniorSessionState.targetReps || SENIOR_EXERCISE_CONFIG.defaultTargetReps);
+  const done = Math.max(0, seniorSessionState.reps || 0);
+  const pct = Math.min(100, Math.round((done / target) * 100));
+
+  if (seniorRepBadge) seniorRepBadge.textContent = st.movementsLabel(done, target);
+  if (seniorProgressValue) seniorProgressValue.textContent = st.progressValue(done, target, pct);
+  if (seniorProgressFill) seniorProgressFill.style.width = `${pct}%`;
+  if (seniorProgressTrack) seniorProgressTrack.setAttribute("aria-valuenow", String(pct));
+  if (seniorTargetReachedNote) {
+    const reached = done >= target;
+    seniorTargetReachedNote.hidden = !reached;
+    seniorTargetReachedNote.textContent = reached ? st.targetReachedMsg(target) : "";
+  }
+}
+
+function renderSeniorQualityUI(quality = null) {
+  const st = stText();
+  const qv = st.qualityValues;
+  const setChip = (el, valKey, tone = "") => {
+    if (!el) return;
+    el.textContent = qv[valKey] || qv.unknown;
+    el.className = `sq-val${tone ? ` ${tone}` : ""}`;
+  };
+  if (!quality) {
+    setChip(sqValTracking, "unknown");
+    setChip(sqValDirection, "unknown");
+    setChip(sqValCompletion, "ready");
+    setChip(sqValStability, "unknown");
+    return;
+  }
+  setChip(sqValTracking, quality.tracking, quality.tracking === "good" ? "is-good" : "is-warn");
+  setChip(sqValDirection, quality.direction);
+  setChip(
+    sqValCompletion,
+    quality.completion,
+    quality.completion === "complete" ? "is-good" : quality.completion === "partial" ? "is-warn" : ""
+  );
+  setChip(
+    sqValStability,
+    quality.stability,
+    quality.stability === "steady" ? "is-good" : quality.stability === "adjusting" ? "is-alert" : ""
+  );
+}
+
+function renderSeniorFeedbackUI(status, message, phaseText, quality = undefined) {
+  const st = stText();
+  const safeStatus = ["green", "amber", "red"].includes(status) ? status : "amber";
+  if (seniorFeedbackCard) {
+    seniorFeedbackCard.className = `senior-feedback-card state-${safeStatus}`;
+  }
+  if (seniorCameraBox) {
+    seniorCameraBox.classList.remove("state-green", "state-amber", "state-red");
+    seniorCameraBox.classList.add(`state-${safeStatus}`);
+  }
+  if (seniorFeedbackBadge) {
+    seniorFeedbackBadge.className = `senior-status-pill state-${safeStatus}`;
+    seniorFeedbackBadge.textContent =
+      safeStatus === "green" ? st.statusGreen : safeStatus === "red" ? st.statusRed : st.statusAmber;
+  }
+  if (seniorFeedbackMsg) seniorFeedbackMsg.textContent = message;
+  if (seniorMovementPhase) seniorMovementPhase.textContent = phaseText;
+  if (quality !== undefined) {
+    seniorSessionState.lastQuality = quality;
+    renderSeniorQualityUI(quality);
+  }
+  renderSeniorProgressUI();
+}
+
+function renderSeniorSessionTimer() {
+  if (seniorSessionTimer) {
+    seniorSessionTimer.textContent = formatSessionTime(seniorSessionState.elapsedMs);
+  }
+}
+
+function startSeniorSessionTimer() {
+  stopSeniorSessionTimer();
+  seniorSessionState.lastTickMs = Date.now();
+  seniorSessionState.timerId = window.setInterval(() => {
+    if (!seniorSessionState.active || seniorSessionState.paused) return;
+    const now = Date.now();
+    seniorSessionState.elapsedMs += Math.max(0, now - (seniorSessionState.lastTickMs || now));
+    seniorSessionState.lastTickMs = now;
+    renderSeniorSessionTimer();
+  }, 250);
+}
+
+function stopSeniorSessionTimer() {
+  if (seniorSessionState.timerId !== null) {
+    window.clearInterval(seniorSessionState.timerId);
+    seniorSessionState.timerId = null;
+  }
+  seniorSessionState.lastTickMs = null;
+}
+
+function resetSeniorExerciseRuntimes() {
+  seniorSessionState.armRuntime = {
+    samples: [],
+    stage: "lowered",
+    raiseHoldCount: 0,
+    lowerHoldCount: 0,
+    prevValue: null
+  };
+  seniorSessionState.heelRuntime = {
+    baselineSamples: [],
+    baselineAvgRatio: null,
+    samples: [],
+    stage: "lowered",
+    raiseHoldCount: 0,
+    lowerHoldCount: 0,
+    prevValue: null
+  };
+  seniorSessionState.reps = 0;
+  seniorSessionState.targetReachedAnnounced = false;
+  seniorSessionState.lastQuality = null;
+  seniorSessionState.voiceLastKey = null;
+  renderSeniorProgressUI();
+  renderSeniorQualityUI(null);
+}
+
+function seniorDetectLoop() {
+  if (!seniorSessionState.active) return;
+
+  if (!seniorSessionState.paused && seniorWebcam && seniorWebcam.readyState >= 2 && poseLandmarker) {
+    if (seniorWebcam.currentTime !== seniorSessionState.lastVideoTime) {
+      seniorSessionState.lastVideoTime = seniorWebcam.currentTime;
+      if (seniorOutput.width !== seniorWebcam.videoWidth || seniorOutput.height !== seniorWebcam.videoHeight) {
+        syncSeniorCameraLayout();
+      }
+      const result = poseLandmarker.detectForVideo(seniorWebcam, performance.now());
+      const st = stText();
+
+      if (result.landmarks && result.landmarks.length > 0) {
+        const landmarks = result.landmarks[0];
+        const aspect = seniorWebcam.videoHeight > 0 ? seniorWebcam.videoWidth / seniorWebcam.videoHeight : 4 / 3;
+        const evalResult =
+          seniorSessionState.exerciseId === "supported_heel_raise"
+            ? evaluateSupportedHeelRaise(landmarks, aspect, seniorSessionState.heelRuntime)
+            : evaluateSeatedArmRaise(landmarks, aspect, seniorSessionState.armRuntime);
+
+        if (evalResult.completedRep) {
+          seniorSessionState.reps += 1;
+        }
+        const reachedNow =
+          evalResult.completedRep &&
+          !seniorSessionState.targetReachedAnnounced &&
+          seniorSessionState.reps >= seniorSessionState.targetReps;
+        if (reachedNow) {
+          seniorSessionState.targetReachedAnnounced = true;
+        }
+
+        const cueText = reachedNow
+          ? st.cues.targetReached(seniorSessionState.targetReps)
+          : st.cues[evalResult.cueKey] || st.cues.takeYourTime;
+        const phaseText =
+          evalResult.phase === "calibrating"
+            ? st.phases.calibrating(evalResult.calDone || 0, evalResult.calTotal || SENIOR_EXERCISE_CONFIG.heelRaise.baselineFrames)
+            : st.phases[evalResult.phase] || st.phases.checking;
+
+        renderSeniorFeedbackUI(evalResult.status, cueText, phaseText, evalResult.quality || null);
+        drawSeniorSkeleton(landmarks, evalResult.status);
+        if (reachedNow) {
+          speakSeniorCue(`target_reached_${seniorSessionState.targetReps}`, cueText, true);
+        } else if (evalResult.completedRep) {
+          speakSeniorCue(`rep_${seniorSessionState.reps}`, cueText, true);
+        } else {
+          speakSeniorCue(evalResult.cueKey, cueText, false);
+        }
+      } else {
+        drawSeniorSkeleton(null, "amber");
+        renderSeniorFeedbackUI("amber", st.cues.lowConfidence, st.phases.waiting, {
+          tracking: "low",
+          direction: "unknown",
+          completion: "ready",
+          stability: "unknown"
+        });
+        speakSeniorCue("low_confidence", st.cues.lowConfidence, false);
+      }
+    }
+  }
+
+  seniorSessionState.rafId = window.requestAnimationFrame(seniorDetectLoop);
+}
+
+function getCameraErrorMessage(error, st) {
+  const name = error && error.name ? error.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") return st.camPermDenied;
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") return st.camNotFound;
+  if (name === "NotReadableError" || name === "TrackStartError") return st.camBusy;
+  return st.camGenericError(error && error.message ? error.message : String(error));
+}
+
+async function startSeniorSession(exerciseId) {
+  if (seniorSessionState.starting) return;
+  const targetEx = exerciseId === "supported_heel_raise" ? "supported_heel_raise" : "seated_arm_raise";
+  const st = stText();
+
+  // Reuse existing session cleanly if switching exercises while running
+  if (seniorSessionState.active && seniorSessionState.exerciseId !== targetEx) {
+    seniorSessionState.exerciseId = targetEx;
+    seniorSessionState.paused = false;
+    resetSeniorExerciseRuntimes();
+    if (seniorExerciseSelect) seniorExerciseSelect.value = targetEx;
+    applySeniorTrainerLanguage();
+    renderSeniorFeedbackUI("amber", st.cues.takeYourTime, st.phases.waiting);
+    if (seniorPauseResumeBtn) seniorPauseResumeBtn.textContent = st.pauseBtn;
+    speakSeniorCue("started", st.cues.sessionStarted(st.exercises[targetEx].title), true);
+    return;
+  }
+  if (seniorSessionState.active) return;
+
+  seniorSessionState.starting = true;
+  seniorSessionState.exerciseId = targetEx;
+  seniorSessionState.paused = false;
+  seniorSessionState.elapsedMs = 0;
+  resetSeniorExerciseRuntimes();
+
+  if (seniorExerciseSelect) seniorExerciseSelect.value = targetEx;
+  if (seniorSessionPanel) seniorSessionPanel.hidden = false;
+  if (seniorCameraError) {
+    seniorCameraError.hidden = true;
+    seniorCameraError.textContent = "";
+  }
+  applySeniorTrainerLanguage();
+  renderSeniorSessionTimer();
+  renderSeniorFeedbackUI("amber", st.cues.takeYourTime, st.phases.waiting);
+  if (seniorSessionCamStatus) seniorSessionCamStatus.textContent = st.camLoadingModel;
+  if (seniorSessionPanel && typeof seniorSessionPanel.scrollIntoView === "function") {
+    seniorSessionPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  try {
+    await ensurePoseLandmarker();
+    if (seniorSessionCamStatus) seniorSessionCamStatus.textContent = st.camRequesting;
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+
+    // Handle unexpected camera disconnection gracefully.
+    const videoTrack = stream.getVideoTracks()[0];
+    if (videoTrack) {
+      videoTrack.addEventListener("ended", () => {
+        if (seniorSessionState.active) {
+          stopSeniorSession("disconnected");
+        }
+      });
+    }
+
+    seniorSessionState.stream = stream;
+    if (seniorWebcam) {
+      seniorWebcam.srcObject = stream;
+      await seniorWebcam.play();
+    }
+    syncSeniorCameraLayout();
+    if (seniorCameraBox) seniorCameraBox.classList.add("is-active");
+
+    seniorSessionState.active = true;
+    seniorSessionState.starting = false;
+    seniorSessionState.lastVideoTime = -1;
+    if (seniorSessionCamStatus) seniorSessionCamStatus.textContent = st.camActive;
+    if (seniorPauseResumeBtn) seniorPauseResumeBtn.textContent = st.pauseBtn;
+
+    startSeniorSessionTimer();
+    speakSeniorCue("started", st.cues.sessionStarted(st.exercises[targetEx].title), true);
+    seniorSessionState.rafId = window.requestAnimationFrame(seniorDetectLoop);
+  } catch (error) {
+    console.error("Senior Yoga camera error:", error);
+    seniorSessionState.starting = false;
+    seniorSessionState.active = false;
+    const msg = getCameraErrorMessage(error, st);
+    if (seniorCameraError) {
+      seniorCameraError.hidden = false;
+      seniorCameraError.textContent = msg;
+    }
+    if (seniorSessionCamStatus) seniorSessionCamStatus.textContent = msg;
+    renderSeniorFeedbackUI("amber", st.cues.takeYourTime, st.phases.waiting);
+  }
+}
+
+function pauseSeniorSession() {
+  if (!seniorSessionState.active || seniorSessionState.paused) return;
+  const st = stText();
+  seniorSessionState.paused = true;
+  if (seniorSessionCamStatus) seniorSessionCamStatus.textContent = st.camPaused;
+  if (seniorPauseResumeBtn) seniorPauseResumeBtn.textContent = st.resumeBtn;
+  renderSeniorFeedbackUI("amber", st.cues.paused, st.phases.paused);
+  speakSeniorCue("paused", st.cues.paused, true);
+}
+
+function resumeSeniorSession() {
+  if (!seniorSessionState.active || !seniorSessionState.paused) return;
+  const st = stText();
+  seniorSessionState.paused = false;
+  seniorSessionState.lastTickMs = Date.now();
+  if (seniorSessionCamStatus) seniorSessionCamStatus.textContent = st.camActive;
+  if (seniorPauseResumeBtn) seniorPauseResumeBtn.textContent = st.pauseBtn;
+  renderSeniorFeedbackUI("amber", st.cues.takeYourTime, st.phases.checking);
+}
+
+function stopSeniorSession(reason = "user") {
+  const wasActive = seniorSessionState.active || seniorSessionState.stream !== null;
+  if (seniorSessionState.rafId !== null) {
+    window.cancelAnimationFrame(seniorSessionState.rafId);
+    seniorSessionState.rafId = null;
+  }
+  stopSeniorSessionTimer();
+  stopMediaStream(seniorSessionState.stream);
+  seniorSessionState.stream = null;
+  seniorSessionState.active = false;
+  seniorSessionState.paused = false;
+  seniorSessionState.starting = false;
+  seniorSessionState.lastVideoTime = -1;
+
+  if (seniorWebcam) seniorWebcam.srcObject = null;
+  if (seniorCameraBox) {
+    seniorCameraBox.classList.remove("is-active", "state-green", "state-amber", "state-red");
+  }
+  drawSeniorSkeleton(null, "amber");
+
+  const st = stText();
+  if (reason === "disconnected" && seniorCameraError) {
+    seniorCameraError.hidden = false;
+    seniorCameraError.textContent = st.camDisconnected;
+  }
+  if (seniorSessionCamStatus) {
+    seniorSessionCamStatus.textContent = reason === "disconnected" ? st.camDisconnected : st.camStopped;
+  }
+  if (seniorPauseResumeBtn) seniorPauseResumeBtn.textContent = st.pauseBtn;
+  if (wasActive && reason === "user") {
+    renderSeniorFeedbackUI("amber", st.cues.wonderful, st.phases.waiting);
+    speakSeniorCue("stopped", st.cues.sessionStopped, true);
+  }
+  if (seniorSessionPanel && (reason === "user" || reason === "left_view")) {
+    seniorSessionPanel.hidden = true;
+  }
+}
+
+function applySeniorTrainerLanguage() {
+  const st = stText();
+  const ex = st.exercises[seniorSessionState.exerciseId] || st.exercises.seated_arm_raise;
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  setText("startChairSessionBtn", st.startChairBtn);
+  setText("startStandingSessionBtn", st.startStandingBtn);
+  setText("seniorExerciseSelectLabel", st.exSelectLabel);
+  setText("seniorExOptArm", st.exOptArm);
+  setText("seniorExOptHeel", st.exOptHeel);
+  setText("seniorStartSessionBtnText", st.startSessionBtn);
+  setText("seniorTimerLabel", st.timerLabel);
+  setText("seniorStopTopBtn", st.stopBtn);
+  setText("seniorStopBtn", st.stopBtn);
+  setText("seniorSwitchExBtn", st.switchExBtn);
+  setText("seniorCamPlaceholderTitle", st.camPlaceholderTitle);
+  setText("seniorCamPlaceholderSub", st.camPlaceholderSub);
+  setText("seniorVoiceNote", st.voiceNote);
+  setText("seniorConfidenceNote", st.confidenceNote);
+  setText("seniorInstructionsTitle", st.instructionsTitle);
+  setText("seniorMiniSafetyTitle", st.miniSafetyTitle);
+  setText("seniorMiniSafetyText", st.miniSafetyText);
+  setText("seniorSessionModeBadge", ex.modeBadge);
+  setText("seniorSessionTitle", ex.title);
+  setText("seniorTargetRepsLabel", st.targetRepsLabel);
+  setText("seniorProgressLabel", st.progressLabel);
+  setText("sqLabelTracking", st.qualityLabels.tracking);
+  setText("sqLabelDirection", st.qualityLabels.direction);
+  setText("sqLabelCompletion", st.qualityLabels.completion);
+  setText("sqLabelStability", st.qualityLabels.stability);
+  if (seniorTargetRepsSelect) {
+    seniorTargetRepsSelect.value = String(seniorSessionState.targetReps);
+  }
+  renderSeniorProgressUI();
+  renderSeniorQualityUI(seniorSessionState.lastQuality);
+
+  if (seniorPauseResumeBtn) {
+    seniorPauseResumeBtn.textContent = seniorSessionState.paused ? st.resumeBtn : st.pauseBtn;
+  }
+  if (seniorInstructionsList) {
+    seniorInstructionsList.innerHTML = ex.instructions.map((step) => `<li>${step}</li>`).join("");
+  }
+}
+
+let seniorTrainerEventsBound = false;
+
+function initSeniorTrainerEvents() {
+  if (seniorTrainerEventsBound) return;
+  seniorTrainerEventsBound = true;
+  loadSeniorTargetReps();
+  if (seniorTargetRepsSelect) {
+    seniorTargetRepsSelect.value = String(seniorSessionState.targetReps);
+    seniorTargetRepsSelect.addEventListener("change", (event) => {
+      const val = Number(event.target.value);
+      if (SENIOR_EXERCISE_CONFIG.allowedTargetReps.includes(val)) {
+        seniorSessionState.targetReps = val;
+        if (seniorSessionState.reps < val) {
+          seniorSessionState.targetReachedAnnounced = false;
+        }
+        saveSeniorTargetReps(val);
+        renderSeniorProgressUI();
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-start-senior-exercise]").forEach((btn) => {
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const exId = btn.dataset.startSeniorExercise;
+      setSeniorPracticeMode(exId === "supported_heel_raise" ? "standing" : "chair", true);
+      startSeniorSession(exId);
+    });
+  });
+  if (seniorExerciseSelect) {
+    seniorExerciseSelect.addEventListener("change", (event) => {
+      const exId = event.target.value;
+      if (exId === "supported_heel_raise" || exId === "seated_arm_raise") {
+        seniorSessionState.exerciseId = exId;
+      }
+    });
+  }
+  if (seniorStartSessionBtn) {
+    seniorStartSessionBtn.addEventListener("click", () => {
+      const exId = seniorExerciseSelect ? seniorExerciseSelect.value : "seated_arm_raise";
+      setSeniorPracticeMode(exId === "supported_heel_raise" ? "standing" : "chair", true);
+      startSeniorSession(exId);
+    });
+  }
+  if (seniorPauseResumeBtn) {
+    seniorPauseResumeBtn.addEventListener("click", () => {
+      if (seniorSessionState.paused) resumeSeniorSession();
+      else pauseSeniorSession();
+    });
+  }
+  if (seniorSwitchExBtn) {
+    seniorSwitchExBtn.addEventListener("click", () => {
+      const next =
+        seniorSessionState.exerciseId === "seated_arm_raise"
+          ? "supported_heel_raise"
+          : "seated_arm_raise";
+      startSeniorSession(next);
+    });
+  }
+  if (seniorStopBtn) {
+    seniorStopBtn.addEventListener("click", () => stopSeniorSession("user"));
+  }
+  if (seniorStopTopBtn) {
+    seniorStopTopBtn.addEventListener("click", () => stopSeniorSession("user"));
+  }
+  if (seniorWebcam) {
+    seniorWebcam.addEventListener("loadedmetadata", syncSeniorCameraLayout);
+  }
+  window.addEventListener("resize", syncSeniorCameraLayout);
+}
+
 video.addEventListener("loadedmetadata", syncCameraLayout);
 video.addEventListener("resize", syncCameraLayout);
 window.addEventListener("resize", syncCameraLayout);
@@ -4825,14 +6438,21 @@ if (settingsResetBtn) {
 if (typeof initWellnessDashboardEvents === "function") {
   initWellnessDashboardEvents();
 }
+if (typeof initSeniorYogaEvents === "function") {
+  initSeniorYogaEvents();
+}
 
 if (voiceSupported && typeof window.speechSynthesis.addEventListener === "function") {
   window.speechSynthesis.addEventListener("voiceschanged", updateVoiceUI);
 }
 
-window.addEventListener("beforeunload", clearAllPracticeTimers);
+window.addEventListener("beforeunload", () => {
+  clearAllPracticeTimers();
+  if (typeof stopSeniorSession === "function") stopSeniorSession("unload");
+});
 
 loadSavedLanguage();
+if (typeof loadSeniorPreference === "function") loadSeniorPreference();
 initSetupInstructions();
 renderSessionTimer();
 loadPracticeProgress();
