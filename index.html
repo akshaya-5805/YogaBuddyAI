@@ -3,450 +3,928 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YOGABUDDY AI</title>
+  <title>YogaBuddy AI — Wellness Dashboard</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="app">
-    <header class="app-header">
-      <div class="brand-group">
-        <h1>YOGABUDDY AI</h1>
-        <p id="appTagline">Your personal AI yoga posture coach</p>
-      </div>
-      <div class="language-switcher">
-        <label for="languageSelect" id="languageLabel" class="language-label">Language</label>
-        <select id="languageSelect" class="language-select" aria-label="Language">
-          <option value="en">English</option>
-          <option value="ta">தமிழ் (Tamil)</option>
-        </select>
-      </div>
-    </header>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
 
-    <section id="practiceDashboard" class="practice-dashboard" aria-label="Today's Practice">
-      <div class="practice-header">
-        <div>
-          <h2 id="todaysPracticeHeading">Today's Practice</h2>
-          <p id="practiceSummaryText" class="practice-summary-text">Complete 3 sets of each pose to finish today's guided session.</p>
+    <!-- Left Deep Forest-Green Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="rgba(255,255,255,0.12)"/>
+            <path d="M18 7C14.8 11.4 13.5 16.5 18 22.5C22.5 16.5 21.2 11.4 18 7Z" fill="#7ee3a2"/>
+            <path d="M18 22.5C13 21.5 9.5 18.2 8.5 13C13.6 13.4 16.8 16.7 18 22.5Z" fill="#a7f3c1" opacity="0.88"/>
+            <path d="M18 22.5C23 21.5 26.5 18.2 27.5 13C22.4 13.4 19.2 16.7 18 22.5Z" fill="#a7f3c1" opacity="0.88"/>
+            <path d="M10.5 24.5C13 26.8 23 26.8 25.5 24.5" stroke="#ffcf40" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong>YogaBuddy AI</strong>
+          <span id="sidebarSubtext">AI Yoga Coach</span>
         </div>
-        <button type="button" id="resetPracticeButton" class="btn-subtle">Reset Progress</button>
+        <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close menu">&times;</button>
       </div>
 
-      <div class="asana-grid">
-        <article id="card-tadasana" class="asana-card" data-asana="tadasana">
-          <div class="asana-card-top">
-            <span id="order-tadasana" class="asana-order">ASANA 1</span>
-            <span id="badge-tadasana" class="asana-status-badge status-ready">Ready</span>
-          </div>
-          <h3 id="name-tadasana">Tadasana</h3>
-          <p id="subtitle-tadasana" class="asana-subtitle">Mountain Pose</p>
-          <ul id="meta-tadasana" class="asana-meta">
-            <li><strong>Goal:</strong> 3 sets</li>
-            <li><strong>Duration:</strong> 10 seconds per set</li>
-            <li><strong>Total target:</strong> 30 seconds</li>
-          </ul>
-          <div class="asana-progress-wrap">
-            <div class="asana-progress-label">
-              <span class="i18n-progress-label">Progress</span>
-              <span id="progress-text-tadasana">0/3 sets</span>
-            </div>
-            <div class="asana-progress-dots" id="dots-tadasana" aria-hidden="true">
-              <span></span><span></span><span></span>
-            </div>
-          </div>
-          <p id="monitor-note-tadasana" class="asana-monitor-note monitor-live">Live posture assessment active</p>
-          <button type="button" id="btn-start-tadasana" class="asana-btn">Start Practice</button>
-        </article>
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item is-active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span id="navLabelDashboard">Dashboard</span>
+        </button>
 
-        <article id="card-warrior1" class="asana-card is-locked" data-asana="warrior1">
-          <div class="asana-card-top">
-            <span id="order-warrior1" class="asana-order">ASANA 2</span>
-            <span id="badge-warrior1" class="asana-status-badge status-locked">Locked</span>
-          </div>
-          <h3 id="name-warrior1">Warrior I (Virabhadrasana I)</h3>
-          <p id="subtitle-warrior1" class="asana-subtitle">Unlock after completing 3 Tadasana sets</p>
-          <ul id="meta-warrior1" class="asana-meta">
-            <li><strong>Goal:</strong> 3 sets</li>
-            <li><strong>Duration:</strong> 10 seconds per set</li>
-            <li><strong>Total target:</strong> 30 seconds</li>
-          </ul>
-          <div class="asana-progress-wrap">
-            <div class="asana-progress-label">
-              <span class="i18n-progress-label">Progress</span>
-              <span id="progress-text-warrior1">0/3 sets</span>
-            </div>
-            <div class="asana-progress-dots" id="dots-warrior1" aria-hidden="true">
-              <span></span><span></span><span></span>
-            </div>
-          </div>
-          <p id="monitor-note-warrior1" class="asana-monitor-note monitor-live">Live Warrior I posture assessment active</p>
-          <button type="button" id="btn-start-warrior1" class="asana-btn" disabled>Locked</button>
-        </article>
+        <button type="button" class="nav-item" data-view="practice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.2"/><path d="M12 8v5l4 3"/><path d="M8 16l4-3"/><path d="M7 10l5-1 5 1"/>
+          </svg>
+          <span id="navLabelPractice">Practice Yoga</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="progress">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19h16"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-3"/>
+          </svg>
+          <span id="navLabelProgress">Progress &amp; Stats</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          <span id="navLabelPlan">My Plan</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span id="navLabelLibrary">Yoga Library</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.62.26 1.01.86 1.01 1.51S20.02 14.74 19.4 15z"/>
+          </svg>
+          <span id="navLabelSettings">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer-card">
+        <p class="sidebar-footer-title" id="sidebarDemoTitle">Demo Session Ready</p>
+        <p class="sidebar-footer-desc" id="sidebarDemoDesc">2 guided poses · 3 sets each · 10s per set</p>
       </div>
+    </aside>
 
-      <div id="completionCard" class="completion-card" hidden aria-live="polite">
-        <h3 id="completionHeading">Congratulations! You completed today's yoga practice.</h3>
-        <div class="completion-stats">
-          <div class="completion-stat">
-            <span id="summary-label-tadasana" class="stat-label">Tadasana</span>
-            <span id="summary-tadasana" class="stat-value">3/3 sets</span>
-          </div>
-          <div class="completion-stat">
-            <span id="summary-label-warrior1" class="stat-label">Warrior I</span>
-            <span id="summary-warrior1" class="stat-value">3/3 sets</span>
-          </div>
-          <div class="completion-stat">
-            <span id="summary-label-total-time" class="stat-label">Total Practice Time</span>
-            <span id="summary-total-time" class="stat-value">00:00</span>
-          </div>
-          <div class="completion-stat">
-            <span id="summary-label-status" class="stat-label">Status</span>
-            <span id="summary-status" class="stat-value status-complete-text">Completed</span>
+    <!-- Main Column -->
+    <div class="main-column">
+      <!-- Clean Top Navigation Bar -->
+      <header id="topbar" class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="sidebarToggle" class="icon-btn mobile-menu-btn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+          <div>
+            <h1 id="topbarTitle" class="topbar-title">Dashboard</h1>
+            <p id="appTagline" class="topbar-subtitle">Your personal AI yoga posture coach</p>
           </div>
         </div>
-        <button type="button" id="startNewPracticeButton" class="btn-trainer">Start New Practice</button>
-      </div>
-    </section>
 
-    <section class="trainer">
-      <div class="trainer-header">
-        <h2 id="activePoseTitle">Tadasana – Mountain Pose</h2>
-        <p id="status">Camera is not started.</p>
-      </div>
+        <div class="topbar-right">
+          <div class="language-switcher">
+            <label for="languageSelect" id="languageLabel" class="language-label sr-only">Language</label>
+            <select id="languageSelect" class="language-select" aria-label="Language">
+              <option value="en">English</option>
+              <option value="ta">தமிழ் (Tamil)</option>
+            </select>
+          </div>
 
-      <div class="info-grid">
-        <div class="instructions" role="note" aria-label="Full-body positioning instructions">
-          <p id="setupTitle" class="instructions-title">Full-Body Setup</p>
-          <ul>
-            <li id="setupDistanceText">Step <strong>far enough back</strong> so your entire body fits in the frame (exact distance depends on your device and camera lens).</li>
-            <li id="setupVisibleText">Keep your <strong>head, shoulders, hips, knees, ankles, and feet</strong> fully visible.</li>
-            <li id="setupHeightText">Place your device at chest or waist height in a well-lit space.</li>
-          </ul>
-        </div>
-
-        <div id="tadasanaInstructionsBox" class="instructions pose-instructions" role="note" aria-label="How to perform Tadasana">
-          <p id="poseInstructionsTitle" class="instructions-title">How to Perform Tadasana</p>
-          <ol id="poseStepsList" class="pose-steps">
-            <li>Stand straight.</li>
-            <li>Keep both feet on the floor.</li>
-            <li>Keep your knees straight but relaxed.</li>
-            <li>Keep your hips balanced.</li>
-            <li>Keep your shoulders level.</li>
-            <li>Keep your head straight.</li>
-            <li>Relax your arms beside your body.</li>
-            <li>Breathe slowly.</li>
-            <li>Hold the pose for 20–30 seconds.</li>
-          </ol>
-        </div>
-
-        <div id="warrior1InstructionsBox" class="instructions warrior1-instructions" role="note" aria-label="How to perform Warrior I" hidden>
-          <p id="warrior1InstructionsTitle" class="instructions-title">How to Perform Warrior I (Virabhadrasana I)</p>
-          <div class="warrior1-guide-layout">
-            <figure class="warrior1-figure" aria-label="Warrior I reference pose illustration">
-              <svg class="warrior1-svg" viewBox="0 0 220 220" role="img" aria-labelledby="warrior1SvgTitle">
-                <title id="warrior1SvgTitle">Warrior I reference pose illustration</title>
-                <!-- Subtle backdrop -->
-                <rect x="0" y="0" width="220" height="220" rx="14" fill="#eef6f0"/>
-                <!-- Mat / floor line -->
-                <line x1="22" y1="196" x2="198" y2="196" stroke="#8fb89f" stroke-width="4" stroke-linecap="round"/>
-                <!-- Front knee-over-ankle guide line -->
-                <line x1="150" y1="128" x2="150" y2="194" stroke="#28734d" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65"/>
-                <!-- Back leg (straight, extended) -->
-                <line x1="108" y1="112" x2="54" y2="191" stroke="#1e5c3d" stroke-width="10" stroke-linecap="round"/>
-                <!-- Back foot -->
-                <line x1="42" y1="191" x2="62" y2="191" stroke="#1e5c3d" stroke-width="7" stroke-linecap="round"/>
-                <!-- Front thigh & shin (bent knee aligned over ankle) -->
-                <line x1="112" y1="112" x2="150" y2="132" stroke="#28734d" stroke-width="10" stroke-linecap="round"/>
-                <line x1="150" y1="132" x2="150" y2="191" stroke="#28734d" stroke-width="10" stroke-linecap="round"/>
-                <!-- Front foot -->
-                <line x1="146" y1="191" x2="168" y2="191" stroke="#28734d" stroke-width="7" stroke-linecap="round"/>
-                <!-- Upright torso -->
-                <line x1="110" y1="114" x2="112" y2="68" stroke="#28734d" stroke-width="16" stroke-linecap="round"/>
-                <!-- Raised arms overhead -->
-                <line x1="106" y1="68" x2="104" y2="20" stroke="#3aa86f" stroke-width="7" stroke-linecap="round"/>
-                <line x1="118" y1="68" x2="120" y2="20" stroke="#3aa86f" stroke-width="7" stroke-linecap="round"/>
-                <!-- Head -->
-                <circle cx="112" cy="48" r="13" fill="#20352b"/>
-                <!-- Subtle joint dots matching skeleton style -->
-                <circle cx="110" cy="112" r="4" fill="#ffcf40"/>
-                <circle cx="150" cy="132" r="4" fill="#ffcf40"/>
-                <circle cx="150" cy="191" r="3.5" fill="#ffcf40"/>
-                <circle cx="54" cy="191" r="3.5" fill="#ffcf40"/>
+          <div class="dropdown-wrap">
+            <button type="button" id="notifButton" class="icon-btn" aria-label="Notifications" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
               </svg>
-              <figcaption id="warrior1FigureCaption" class="warrior1-caption">Reference Pose: Warrior I</figcaption>
-            </figure>
+              <span id="notifDot" class="notif-dot" hidden></span>
+            </button>
+            <div id="notifMenu" class="dropdown-menu" hidden>
+              <p class="dropdown-heading" id="notifMenuHeading">Notifications</p>
+              <ul id="notifList" class="notif-list">
+                <li>No new notifications.</li>
+              </ul>
+            </div>
+          </div>
 
-            <div class="warrior1-steps-col">
-              <ol id="warrior1StepsList" class="pose-steps warrior1-steps">
-                <li>Stand straight with your feet together.</li>
-                <li>Step one foot backward to create a comfortable wide stance.</li>
-                <li>Turn your back foot slightly outward.</li>
-                <li>Keep your front foot pointing forward.</li>
-                <li>Bend your front knee while keeping it aligned over your ankle.</li>
-                <li>Keep your back leg straight and your back heel grounded as comfortably as possible.</li>
-                <li>Turn your hips and torso toward the front as comfortably as your flexibility allows.</li>
-                <li>Raise both arms above your head.</li>
-                <li>Keep your shoulders relaxed and torso upright.</li>
-                <li>Look forward or slightly upward without straining your neck.</li>
-                <li>Hold the position and breathe naturally.</li>
-              </ol>
-              <p id="warrior1LimitNote" class="warrior1-limit-note">
-                Note: A single 2D webcam cannot accurately measure hip rotation, heel pressure, or 3D depth.
+          <div class="dropdown-wrap">
+            <button type="button" id="profileButton" class="profile-btn" aria-label="Profile menu" aria-expanded="false">
+              <span class="profile-avatar" aria-hidden="true">YB</span>
+              <span class="profile-name">Practitioner</span>
+            </button>
+            <div id="profileMenu" class="dropdown-menu" hidden>
+              <p class="dropdown-heading" id="profileMenuHeading">Your Profile</p>
+              <p id="profileMenuStats" class="dropdown-meta">0 sets completed today</p>
+              <button type="button" class="dropdown-action" data-goto-view="progress" id="profileGoProgress">View Progress &amp; Stats</button>
+              <button type="button" class="dropdown-action" data-goto-view="settings" id="profileGoSettings">Open Settings</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="app app-main">
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <div id="view-dashboard" class="app-view is-active">
+          <!-- Scenic Welcome Banner -->
+          <section class="welcome-banner" aria-label="Welcome banner">
+            <div class="welcome-art" aria-hidden="true">
+              <svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#0f2f23"/>
+                    <stop offset="55%" stop-color="#1b4f3a"/>
+                    <stop offset="100%" stop-color="#2f6e50"/>
+                  </linearGradient>
+                  <radialGradient id="sunGlow" cx="82%" cy="32%" r="35%">
+                    <stop offset="0%" stop-color="#f6d57d" stop-opacity="0.72"/>
+                    <stop offset="55%" stop-color="#87cfa0" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="#1b4f3a" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <rect width="1200" height="320" fill="url(#skyGrad)"/>
+                <rect width="1200" height="320" fill="url(#sunGlow)"/>
+                <!-- Soft distant mountain ridges -->
+                <path d="M0 245 Q190 155 390 215 T810 190 T1200 225 L1200 320 L0 320Z" fill="rgba(255,255,255,0.06)"/>
+                <path d="M0 275 Q240 195 500 248 T980 215 T1200 250 L1200 320 L0 320Z" fill="rgba(16,44,32,0.45)"/>
+                <!-- Serene rising sun disc -->
+                <circle cx="980" cy="112" r="46" fill="#fbe29f" opacity="0.28"/>
+                <circle cx="980" cy="112" r="28" fill="#ffe7ab" opacity="0.45"/>
+                <!-- Minimalist yoga silhouette perched in morning light -->
+                <g transform="translate(940 128)" opacity="0.88">
+                  <circle cx="40" cy="14" r="9" fill="#e6f5ec"/>
+                  <path d="M40 26v46" stroke="#e6f5ec" stroke-width="10" stroke-linecap="round"/>
+                  <path d="M36 32L20 56M44 32L60 56" stroke="#e6f5ec" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M38 72L22 104M42 72L58 104" stroke="#e6f5ec" stroke-width="7" stroke-linecap="round"/>
+                  <path d="M8 112c16 8 48 8 64 0" stroke="#ffcf40" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.7"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="welcome-content">
+              <span class="welcome-pill" id="welcomePill">AI-POWERED YOGA &amp; WELLNESS</span>
+              <h2 id="welcomeHeading">Welcome Back!</h2>
+              <p id="welcomeSubtitle" class="welcome-subtitle">
+                Your journey to a healthier, stronger and more balanced you starts here.
               </p>
+
+              <ul class="welcome-features">
+                <li id="featTracking">Real-time AI posture tracking</li>
+                <li id="featVoice">AI voice instructor</li>
+                <li id="featBilingual">English and Tamil support</li>
+                <li id="featFeedback">Guided yoga practice with instant feedback</li>
+              </ul>
+
+              <button type="button" id="heroStartBtn" class="hero-cta-btn">
+                <span id="heroStartBtnText">Start Your Practice</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
             </div>
-          </div>
-        </div>
-      </div>
+          </section>
 
-      <div class="status-panel" aria-live="polite">
-        <div class="body-status-row">
-          <span id="bodyStatusLabel" class="status-label">Body Detection:</span>
-          <span id="bodyStatus" class="body-badge state-idle">Waiting for camera</span>
-        </div>
-        <p id="bodyMessage" class="body-message">
-          Start the camera and step back until your full body is visible from head to feet.
-        </p>
-        <ul class="landmark-checklist" aria-label="Visible body regions">
-          <li data-region="head" class="landmark-chip">Head</li>
-          <li data-region="shoulders" class="landmark-chip">Shoulders</li>
-          <li data-region="hips" class="landmark-chip">Hips</li>
-          <li data-region="knees" class="landmark-chip">Knees</li>
-          <li data-region="ankles" class="landmark-chip">Ankles</li>
-          <li data-region="feet" class="landmark-chip">Feet</li>
-        </ul>
-      </div>
+          <!-- Practice Summary (3 real KPI cards) -->
+          <section class="summary-grid" aria-label="Practice summary">
+            <article class="kpi-card">
+              <span class="kpi-icon icon-sage" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </span>
+              <div class="kpi-body">
+                <span id="kpiLabelTime" class="kpi-label">Total Practice Time</span>
+                <strong id="kpiTotalTime" class="kpi-value">00:00</strong>
+                <span id="kpiSubTime" class="kpi-sub">Active guided practice</span>
+              </div>
+            </article>
 
-      <div class="trainer-toolbar" role="region" aria-label="Trainer mode controls">
-        <div class="toolbar-title-group">
-          <span id="toolbarPoseTitle" class="toolbar-pose">Tadasana – Mountain Pose</span>
-          <span id="trainerBodyBadge" class="body-badge state-idle">Waiting</span>
-        </div>
-        <div class="toolbar-timer-group" aria-label="Session timer">
-          <span id="sessionTimerLabel" class="timer-label">Session</span>
-          <span id="sessionTimer" class="session-timer" aria-live="off">00:00</span>
-          <button type="button" id="resetTimerButton" class="btn-subtle" aria-label="Reset session timer">Reset</button>
-        </div>
-        <div class="toolbar-actions">
-          <select id="toolbarLanguageSelect" class="language-select language-select-compact" aria-label="Language">
-            <option value="en">English</option>
-            <option value="ta">தமிழ் (Tamil)</option>
-          </select>
-          <button type="button" id="voiceToggleButton" class="btn-secondary" aria-pressed="true">Voice: On</button>
-          <button type="button" id="exitTrainerButton" class="btn-exit">Exit Trainer Mode</button>
-        </div>
-      </div>
+            <article class="kpi-card">
+              <span class="kpi-icon icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+              </span>
+              <div class="kpi-body">
+                <span id="kpiLabelAsanas" class="kpi-label">Asanas Completed</span>
+                <strong id="kpiAsanasDone" class="kpi-value">0 / 2</strong>
+                <span id="kpiSubAsanas" class="kpi-sub">Today's guided sequence</span>
+              </div>
+            </article>
 
-      <div id="practiceHud" class="practice-hud" hidden aria-live="polite">
-        <div class="hud-left">
-          <div class="hud-meta-row">
-            <span id="hudAsanaName" class="hud-asana-name">Tadasana</span>
-            <span id="hudSetLabel" class="hud-set-badge">Set 1 of 3</span>
-            <span id="hudMonitorBadge" class="hud-monitor-badge state-monitoring">Monitoring Active</span>
-          </div>
-          <div class="hud-progress-row">
-            <div class="asana-progress-dots" id="hudProgressDots" aria-hidden="true">
-              <span></span><span></span><span></span>
+            <article class="kpi-card">
+              <span class="kpi-icon icon-gold" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.6 5.8 21 7 14 2 9.3 9 8.5 12 2"/></svg>
+              </span>
+              <div class="kpi-body">
+                <span id="kpiLabelSets" class="kpi-label">Sets Completed</span>
+                <strong id="kpiSetsDone" class="kpi-value">0 / 6</strong>
+                <span id="kpiSubSets" class="kpi-sub">3 sets per supported pose</span>
+              </div>
+            </article>
+          </section>
+
+          <!-- Today's Practice (Existing IDs & functionality preserved!) -->
+          <section id="practiceDashboard" class="practice-dashboard" aria-label="Today's Practice">
+            <div class="practice-header">
+              <div>
+                <h2 id="todaysPracticeHeading">Today's Practice</h2>
+                <p id="practiceSummaryText" class="practice-summary-text">Complete 3 sets of each pose to finish today's guided session.</p>
+              </div>
+              <button type="button" id="resetPracticeButton" class="btn-subtle">Reset Progress</button>
             </div>
-            <span id="hudCompletedLabel" class="hud-completed-label">0/3 sets completed</span>
-          </div>
-          <p id="hudMessage" class="hud-message">Hold your pose until the timer finishes.</p>
-          <div id="hudReadyBarWrap" class="hud-ready-wrap" hidden>
-            <div class="hud-ready-track">
-              <div id="hudReadyFill" class="hud-ready-fill"></div>
+
+            <div class="asana-grid">
+              <article id="card-tadasana" class="asana-card" data-asana="tadasana">
+                <div class="asana-visual" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" class="pose-thumb-svg">
+                    <rect width="120" height="120" rx="14" fill="#e5f2ea"/>
+                    <line x1="20" y1="104" x2="100" y2="104" stroke="#8fb89f" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="60" cy="24" r="8" fill="#173e2e"/>
+                    <line x1="60" y1="34" x2="60" y2="62" stroke="#28734d" stroke-width="10" stroke-linecap="round"/>
+                    <line x1="50" y1="38" x2="46" y2="68" stroke="#3aa86f" stroke-width="4.5" stroke-linecap="round"/>
+                    <line x1="70" y1="38" x2="74" y2="68" stroke="#3aa86f" stroke-width="4.5" stroke-linecap="round"/>
+                    <line x1="55" y1="62" x2="55" y2="100" stroke="#1e5c3d" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="65" y1="62" x2="65" y2="100" stroke="#1e5c3d" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="60" cy="62" r="2.5" fill="#ffcf40"/>
+                  </svg>
+                </div>
+                <div class="asana-card-body">
+                  <div class="asana-card-top">
+                    <span id="order-tadasana" class="asana-order">ASANA 1</span>
+                    <span id="badge-tadasana" class="asana-status-badge status-ready">Start Practice</span>
+                  </div>
+                  <h3 id="name-tadasana">Tadasana</h3>
+                  <p id="subtitle-tadasana" class="asana-subtitle">Mountain Pose — builds steady upright posture and full-body alignment.</p>
+                  <ul id="meta-tadasana" class="asana-meta">
+                    <li><strong>Goal:</strong> 3 sets</li>
+                    <li><strong>Duration:</strong> 10 seconds per set</li>
+                    <li><strong>Total target:</strong> 30 seconds</li>
+                  </ul>
+                  <div class="asana-progress-wrap">
+                    <div class="asana-progress-label">
+                      <span class="i18n-progress-label">Progress</span>
+                      <span id="progress-text-tadasana">0/3 sets</span>
+                    </div>
+                    <div class="asana-progress-dots" id="dots-tadasana" aria-hidden="true">
+                      <span></span><span></span><span></span>
+                    </div>
+                  </div>
+                  <p id="monitor-note-tadasana" class="asana-monitor-note monitor-live">Live posture assessment active</p>
+                  <button type="button" id="btn-start-tadasana" class="asana-btn">Start Practice</button>
+                </div>
+              </article>
+
+              <article id="card-warrior1" class="asana-card is-locked" data-asana="warrior1">
+                <div class="asana-visual" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" class="pose-thumb-svg">
+                    <rect width="120" height="120" rx="14" fill="#e5f2ea"/>
+                    <line x1="16" y1="104" x2="104" y2="104" stroke="#8fb89f" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="60" y1="62" x2="31" y2="100" stroke="#1e5c3d" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="60" y1="62" x2="82" y2="72" stroke="#28734d" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="82" y1="72" x2="82" y2="100" stroke="#28734d" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="60" y1="62" x2="61" y2="38" stroke="#28734d" stroke-width="10" stroke-linecap="round"/>
+                    <line x1="56" y1="38" x2="55" y2="12" stroke="#3aa86f" stroke-width="4.5" stroke-linecap="round"/>
+                    <line x1="65" y1="38" x2="66" y2="12" stroke="#3aa86f" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="61" cy="27" r="7.5" fill="#173e2e"/>
+                    <circle cx="82" cy="72" r="2.5" fill="#ffcf40"/>
+                  </svg>
+                </div>
+                <div class="asana-card-body">
+                  <div class="asana-card-top">
+                    <span id="order-warrior1" class="asana-order">ASANA 2</span>
+                    <span id="badge-warrior1" class="asana-status-badge status-locked">Locked</span>
+                  </div>
+                  <h3 id="name-warrior1">Warrior I (Virabhadrasana I)</h3>
+                  <p id="subtitle-warrior1" class="asana-subtitle">Unlock after completing 3 Tadasana sets</p>
+                  <ul id="meta-warrior1" class="asana-meta">
+                    <li><strong>Goal:</strong> 3 sets</li>
+                    <li><strong>Duration:</strong> 10 seconds per set</li>
+                    <li><strong>Total target:</strong> 30 seconds</li>
+                  </ul>
+                  <div class="asana-progress-wrap">
+                    <div class="asana-progress-label">
+                      <span class="i18n-progress-label">Progress</span>
+                      <span id="progress-text-warrior1">0/3 sets</span>
+                    </div>
+                    <div class="asana-progress-dots" id="dots-warrior1" aria-hidden="true">
+                      <span></span><span></span><span></span>
+                    </div>
+                  </div>
+                  <p id="monitor-note-warrior1" class="asana-monitor-note monitor-live">Live Warrior I posture assessment active</p>
+                  <button type="button" id="btn-start-warrior1" class="asana-btn" disabled>Locked</button>
+                </div>
+              </article>
             </div>
-            <span id="hudReadyText" class="hud-ready-text">0.0s / 2.0s</span>
-          </div>
-        </div>
-        <div class="hud-center">
-          <span id="hudTimerLabel" class="hud-timer-label">Set Timer</span>
-          <span id="hudCountdown" class="hud-countdown">00:10</span>
-        </div>
-        <div class="hud-actions">
-          <button type="button" id="hudPauseResumeButton" class="btn-secondary">Pause Set</button>
-          <button type="button" id="hudNextAsanaButton" class="btn-trainer" hidden>Start Warrior I</button>
-          <button type="button" id="hudExitPracticeButton" class="btn-subtle">Exit Practice</button>
-        </div>
-      </div>
 
-      <div class="workspace-grid">
-        <div class="camera-column">
-          <div class="camera-stage">
-            <div id="cameraBox" class="camera-box">
-              <div id="cameraPlaceholder" class="camera-placeholder">
-                <span class="placeholder-icon" aria-hidden="true">🧍</span>
-                <p id="placeholderTitle">Full-body camera preview</p>
-                <small id="placeholderSubtitle">Frame your head to feet inside the view</small>
+            <div id="completionCard" class="completion-card" hidden aria-live="polite">
+              <h3 id="completionHeading">Congratulations! You completed today's yoga practice.</h3>
+              <div class="completion-stats">
+                <div class="completion-stat">
+                  <span id="summary-label-tadasana" class="stat-label">Tadasana</span>
+                  <span id="summary-tadasana" class="stat-value">3/3 sets</span>
+                </div>
+                <div class="completion-stat">
+                  <span id="summary-label-warrior1" class="stat-label">Warrior I</span>
+                  <span id="summary-warrior1" class="stat-value">3/3 sets</span>
+                </div>
+                <div class="completion-stat">
+                  <span id="summary-label-total-time" class="stat-label">Total Practice Time</span>
+                  <span id="summary-total-time" class="stat-value">00:00</span>
+                </div>
+                <div class="completion-stat">
+                  <span id="summary-label-status" class="stat-label">Status</span>
+                  <span id="summary-status" class="stat-value status-complete-text">Completed</span>
+                </div>
               </div>
-              <video id="webcam" autoplay playsinline muted></video>
-              <canvas id="output"></canvas>
-              <div class="frame-guide" aria-hidden="true">
-                <span class="corner top-left"></span>
-                <span class="corner top-right"></span>
-                <span class="corner bottom-left"></span>
-                <span class="corner bottom-right"></span>
+              <button type="button" id="startNewPracticeButton" class="btn-trainer">Start New Practice</button>
+            </div>
+          </section>
+
+          <!-- Your Progress & Achievements (2-column) -->
+          <div class="dashboard-split">
+            <section class="panel-card" aria-label="Your Progress">
+              <div class="panel-card-header">
+                <h2 id="dashProgressHeading">Your Progress</h2>
+                <button type="button" class="link-btn" data-goto-view="progress" id="dashProgressMore">View All</button>
+              </div>
+              <div class="progress-metrics-row">
+                <div class="mini-metric">
+                  <span id="progLabelConsistency" class="mini-metric-label">Consistency</span>
+                  <strong id="progConsistencyVal" class="mini-metric-val">0%</strong>
+                </div>
+                <div class="mini-metric">
+                  <span id="progLabelStreak" class="mini-metric-label">Practice Streak</span>
+                  <strong id="progStreakVal" class="mini-metric-val">0 days</strong>
+                </div>
+                <div class="mini-metric">
+                  <span id="progLabelSessions" class="mini-metric-label">Sessions Completed</span>
+                  <strong id="progSessionsVal" class="mini-metric-val">0</strong>
+                </div>
+              </div>
+              <div class="weekly-chart-wrap">
+                <p id="progWeeklyLabel" class="sub-label">Weekly Practice Progress (seconds)</p>
+                <div id="dashWeeklyChart" class="weekly-bar-chart" aria-label="Weekly practice chart"></div>
+              </div>
+            </section>
+
+            <section class="panel-card" aria-label="Achievements">
+              <div class="panel-card-header">
+                <h2 id="dashAchievementsHeading">Achievements</h2>
+                <span id="achievementsCountBadge" class="soft-pill">0 / 4</span>
+              </div>
+              <div id="dashAchievementsGrid" class="achievements-grid"></div>
+            </section>
+          </div>
+
+          <!-- Recommended for You -->
+          <section class="panel-card" aria-label="Recommended for You">
+            <div class="panel-card-header">
+              <h2 id="recommendedHeading">Recommended for You</h2>
+              <span class="soft-pill" id="recommendedPill">Upcoming Routines</span>
+            </div>
+            <div class="recommended-grid">
+              <article class="rec-card">
+                <div class="rec-art rec-mobility" aria-hidden="true">
+                  <svg viewBox="0 0 180 90"><rect width="180" height="90" fill="#e5f2ea"/><circle cx="145" cy="22" r="14" fill="#b7dec6"/><path d="M0 72 Q60 44 120 66 T180 54 L180 90 L0 90Z" fill="#9bc9ae"/><circle cx="72" cy="34" r="6" fill="#173e2e"/><path d="M72 41v18M62 46l20-6M70 59l-10 14M74 59l12 12" stroke="#173e2e" stroke-width="4" stroke-linecap="round"/></svg>
+                </div>
+                <div class="rec-body">
+                  <span class="upcoming-badge">Coming Soon</span>
+                  <h3 id="recMobilityTitle">Daily Mobility</h3>
+                  <p id="recMobilityDesc">Gentle joint warm-ups to unlock stiffness and start the day feeling light.</p>
+                  <button type="button" class="rec-btn" disabled>Upcoming</button>
+                </div>
+              </article>
+
+              <article class="rec-card">
+                <div class="rec-art rec-flexibility" aria-hidden="true">
+                  <svg viewBox="0 0 180 90"><rect width="180" height="90" fill="#eaf2f8"/><circle cx="38" cy="24" r="16" fill="#c7ddef"/><path d="M0 76 Q55 52 115 70 T180 58 L180 90 L0 90Z" fill="#b2cde3"/><circle cx="94" cy="36" r="6" fill="#1e4058"/><path d="M94 42Q84 52 76 62M94 44l18 8M76 62l22 10" stroke="#1e4058" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
+                </div>
+                <div class="rec-body">
+                  <span class="upcoming-badge">Coming Soon</span>
+                  <h3 id="recFlexTitle">Flexibility Flow</h3>
+                  <p id="recFlexDesc">Slow stretching sequences to build comfortable range of motion over time.</p>
+                  <button type="button" class="rec-btn" disabled>Upcoming</button>
+                </div>
+              </article>
+
+              <article class="rec-card">
+                <div class="rec-art rec-stress" aria-hidden="true">
+                  <svg viewBox="0 0 180 90"><rect width="180" height="90" fill="#f3eff8"/><circle cx="132" cy="26" r="15" fill="#d9cef0"/><path d="M0 74 Q70 50 130 68 T180 56 L180 90 L0 90Z" fill="#c5b6e2"/><circle cx="88" cy="38" r="6" fill="#3b2d63"/><path d="M88 45v16M74 62q14-8 28 0M78 52l10-4 10 4" stroke="#3b2d63" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
+                </div>
+                <div class="rec-body">
+                  <span class="upcoming-badge">Coming Soon</span>
+                  <h3 id="recStressTitle">Stress Relief</h3>
+                  <p id="recStressDesc">Calming restorative holds paired with unhurried breathing guidance.</p>
+                  <button type="button" class="rec-btn" disabled>Upcoming</button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Weekly Practice Plan -->
+          <section class="panel-card" aria-label="Weekly Practice Plan">
+            <div class="panel-card-header">
+              <h2 id="weeklyPlanHeading">Weekly Practice Plan</h2>
+              <span class="soft-pill" id="weeklyPlanPill">Mon – Sun</span>
+            </div>
+            <div id="dashWeeklyCalendar" class="weekly-calendar"></div>
+          </section>
+        </div>
+
+        <!-- ==================== VIEW 2: PRACTICE YOGA (Existing Trainer Preserved!) ==================== -->
+        <div id="view-practice" class="app-view" hidden>
+          <section class="trainer">
+            <div class="trainer-header">
+              <h2 id="activePoseTitle">Tadasana – Mountain Pose</h2>
+              <p id="status">Camera is not started.</p>
+            </div>
+
+            <div class="info-grid">
+              <div class="instructions" role="note" aria-label="Full-body positioning instructions">
+                <p id="setupTitle" class="instructions-title">Full-Body Setup</p>
+                <ul>
+                  <li id="setupDistanceText">Step <strong>far enough back</strong> so your entire body fits in the frame (exact distance depends on your device and camera lens).</li>
+                  <li id="setupVisibleText">Keep your <strong>head, shoulders, hips, knees, ankles, and feet</strong> fully visible.</li>
+                  <li id="setupHeightText">Place your device at chest or waist height in a well-lit space.</li>
+                </ul>
+              </div>
+
+              <div id="tadasanaInstructionsBox" class="instructions pose-instructions" role="note" aria-label="How to perform Tadasana">
+                <p id="poseInstructionsTitle" class="instructions-title">How to Perform Tadasana</p>
+                <ol id="poseStepsList" class="pose-steps">
+                  <li>Stand straight.</li>
+                  <li>Keep both feet on the floor.</li>
+                  <li>Keep your knees straight but relaxed.</li>
+                  <li>Keep your hips balanced.</li>
+                  <li>Keep your shoulders level.</li>
+                  <li>Keep your head straight.</li>
+                  <li>Relax your arms beside your body.</li>
+                  <li>Breathe slowly.</li>
+                  <li>Hold the pose for 20–30 seconds.</li>
+                </ol>
+              </div>
+
+              <div id="warrior1InstructionsBox" class="instructions warrior1-instructions" role="note" aria-label="How to perform Warrior I" hidden>
+                <p id="warrior1InstructionsTitle" class="instructions-title">How to Perform Warrior I (Virabhadrasana I)</p>
+                <div class="warrior1-guide-layout">
+                  <figure class="warrior1-figure" aria-label="Warrior I reference pose illustration">
+                    <svg class="warrior1-svg" viewBox="0 0 220 220" role="img" aria-labelledby="warrior1SvgTitle">
+                      <title id="warrior1SvgTitle">Warrior I reference pose illustration</title>
+                      <rect x="0" y="0" width="220" height="220" rx="14" fill="#eef6f0"/>
+                      <line x1="22" y1="196" x2="198" y2="196" stroke="#8fb89f" stroke-width="4" stroke-linecap="round"/>
+                      <line x1="150" y1="128" x2="150" y2="194" stroke="#28734d" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65"/>
+                      <line x1="108" y1="112" x2="54" y2="191" stroke="#1e5c3d" stroke-width="10" stroke-linecap="round"/>
+                      <line x1="42" y1="191" x2="62" y2="191" stroke="#1e5c3d" stroke-width="7" stroke-linecap="round"/>
+                      <line x1="112" y1="112" x2="150" y2="132" stroke="#28734d" stroke-width="10" stroke-linecap="round"/>
+                      <line x1="150" y1="132" x2="150" y2="191" stroke="#28734d" stroke-width="10" stroke-linecap="round"/>
+                      <line x1="146" y1="191" x2="168" y2="191" stroke="#28734d" stroke-width="7" stroke-linecap="round"/>
+                      <line x1="110" y1="114" x2="112" y2="68" stroke="#28734d" stroke-width="16" stroke-linecap="round"/>
+                      <line x1="106" y1="68" x2="104" y2="20" stroke="#3aa86f" stroke-width="7" stroke-linecap="round"/>
+                      <line x1="118" y1="68" x2="120" y2="20" stroke="#3aa86f" stroke-width="7" stroke-linecap="round"/>
+                      <circle cx="112" cy="48" r="13" fill="#20352b"/>
+                      <circle cx="110" cy="112" r="4" fill="#ffcf40"/>
+                      <circle cx="150" cy="132" r="4" fill="#ffcf40"/>
+                      <circle cx="150" cy="191" r="3.5" fill="#ffcf40"/>
+                      <circle cx="54" cy="191" r="3.5" fill="#ffcf40"/>
+                    </svg>
+                    <figcaption id="warrior1FigureCaption" class="warrior1-caption">Reference Pose: Warrior I</figcaption>
+                  </figure>
+
+                  <div class="warrior1-steps-col">
+                    <ol id="warrior1StepsList" class="pose-steps warrior1-steps">
+                      <li>Stand straight with your feet together.</li>
+                      <li>Step one foot backward to create a comfortable wide stance.</li>
+                      <li>Turn your back foot slightly outward.</li>
+                      <li>Keep your front foot pointing forward.</li>
+                      <li>Bend your front knee while keeping it aligned over your ankle.</li>
+                      <li>Keep your back leg straight and your back heel grounded as comfortably as possible.</li>
+                      <li>Turn your hips and torso toward the front as comfortably as your flexibility allows.</li>
+                      <li>Raise both arms above your head.</li>
+                      <li>Keep your shoulders relaxed and torso upright.</li>
+                      <li>Look forward or slightly upward without straining your neck.</li>
+                      <li>Hold the position and breathe naturally.</li>
+                    </ol>
+                    <p id="warrior1LimitNote" class="warrior1-limit-note">
+                      Note: A single 2D webcam cannot accurately measure hip rotation, heel pressure, or 3D depth.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="primary-controls">
-            <button id="startButton">Start Camera &amp; Pose Tracking</button>
-            <button type="button" id="enterTrainerButton" class="btn-trainer">Start Trainer Mode</button>
-          </div>
-          <p id="voiceStatusNote" class="voice-status-note">Voice coaching is on. Corrections speak with a cooldown so they don't repeat.</p>
-          <p id="voiceFallbackNote" class="voice-status-note voice-fallback-note" hidden></p>
-          <p id="lastSpokenNote" class="voice-status-note last-spoken-note" aria-live="off">Last spoken: —</p>
+            <div class="status-panel" aria-live="polite">
+              <div class="body-status-row">
+                <span id="bodyStatusLabel" class="status-label">Body Detection:</span>
+                <span id="bodyStatus" class="body-badge state-idle">Waiting for camera</span>
+              </div>
+              <p id="bodyMessage" class="body-message">
+                Start the camera and step back until your full body is visible from head to feet.
+              </p>
+              <ul class="landmark-checklist" aria-label="Visible body regions">
+                <li data-region="head" class="landmark-chip">Head</li>
+                <li data-region="shoulders" class="landmark-chip">Shoulders</li>
+                <li data-region="hips" class="landmark-chip">Hips</li>
+                <li data-region="knees" class="landmark-chip">Knees</li>
+                <li data-region="ankles" class="landmark-chip">Ankles</li>
+                <li data-region="feet" class="landmark-chip">Feet</li>
+              </ul>
+            </div>
+
+            <div class="trainer-toolbar" role="region" aria-label="Trainer mode controls">
+              <div class="toolbar-title-group">
+                <span id="toolbarPoseTitle" class="toolbar-pose">Tadasana – Mountain Pose</span>
+                <span id="trainerBodyBadge" class="body-badge state-idle">Waiting</span>
+              </div>
+              <div class="toolbar-timer-group" aria-label="Session timer">
+                <span id="sessionTimerLabel" class="timer-label">Session</span>
+                <span id="sessionTimer" class="session-timer" aria-live="off">00:00</span>
+                <button type="button" id="resetTimerButton" class="btn-subtle" aria-label="Reset session timer">Reset</button>
+              </div>
+              <div class="toolbar-actions">
+                <select id="toolbarLanguageSelect" class="language-select language-select-compact" aria-label="Language">
+                  <option value="en">English</option>
+                  <option value="ta">தமிழ் (Tamil)</option>
+                </select>
+                <button type="button" id="voiceToggleButton" class="btn-secondary" aria-pressed="true">Voice: On</button>
+                <button type="button" id="exitTrainerButton" class="btn-exit">Exit Trainer Mode</button>
+              </div>
+            </div>
+
+            <div id="practiceHud" class="practice-hud" hidden aria-live="polite">
+              <div class="hud-left">
+                <div class="hud-meta-row">
+                  <span id="hudAsanaName" class="hud-asana-name">Tadasana</span>
+                  <span id="hudSetLabel" class="hud-set-badge">Set 1 of 3</span>
+                  <span id="hudMonitorBadge" class="hud-monitor-badge state-monitoring">Monitoring Active</span>
+                </div>
+                <div class="hud-progress-row">
+                  <div class="asana-progress-dots" id="hudProgressDots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span id="hudCompletedLabel" class="hud-completed-label">0/3 sets completed</span>
+                </div>
+                <p id="hudMessage" class="hud-message">Hold your pose until the timer finishes.</p>
+                <div id="hudReadyBarWrap" class="hud-ready-wrap" hidden>
+                  <div class="hud-ready-track">
+                    <div id="hudReadyFill" class="hud-ready-fill"></div>
+                  </div>
+                  <span id="hudReadyText" class="hud-ready-text">0.0s / 2.0s</span>
+                </div>
+              </div>
+              <div class="hud-center">
+                <span id="hudTimerLabel" class="hud-timer-label">Set Timer</span>
+                <span id="hudCountdown" class="hud-countdown">00:10</span>
+              </div>
+              <div class="hud-actions">
+                <button type="button" id="hudPauseResumeButton" class="btn-secondary">Pause Set</button>
+                <button type="button" id="hudNextAsanaButton" class="btn-trainer" hidden>Start Warrior I</button>
+                <button type="button" id="hudExitPracticeButton" class="btn-subtle">Exit Practice</button>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <div class="camera-column">
+                <div class="camera-stage">
+                  <div id="cameraBox" class="camera-box">
+                    <div id="cameraPlaceholder" class="camera-placeholder">
+                      <span class="placeholder-icon" aria-hidden="true">🧍</span>
+                      <p id="placeholderTitle">Full-body camera preview</p>
+                      <small id="placeholderSubtitle">Frame your head to feet inside the view</small>
+                    </div>
+                    <video id="webcam" autoplay playsinline muted></video>
+                    <canvas id="output"></canvas>
+                    <div class="frame-guide" aria-hidden="true">
+                      <span class="corner top-left"></span>
+                      <span class="corner top-right"></span>
+                      <span class="corner bottom-left"></span>
+                      <span class="corner bottom-right"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="primary-controls">
+                  <button id="startButton">Start Camera &amp; Pose Tracking</button>
+                  <button type="button" id="enterTrainerButton" class="btn-trainer">Start Trainer Mode</button>
+                </div>
+                <p id="voiceStatusNote" class="voice-status-note">Voice coaching is on. Corrections speak with a cooldown so they don't repeat.</p>
+                <p id="voiceFallbackNote" class="voice-status-note voice-fallback-note" hidden></p>
+                <p id="lastSpokenNote" class="voice-status-note last-spoken-note" aria-live="off">Last spoken: —</p>
+              </div>
+
+              <aside class="assessment-panel" aria-label="Tadasana posture assessment" aria-live="polite">
+                <div class="assessment-header">
+                  <h3 id="assessmentPanelTitle">Tadasana Assessment</h3>
+                  <span id="assessmentBadge" class="assessment-badge state-paused">Paused</span>
+                </div>
+
+                <div class="score-card">
+                  <div class="score-top-row">
+                    <span id="scoreLabel" class="score-label">Posture Score</span>
+                    <span id="postureScore" class="score-value state-paused">—</span>
+                  </div>
+                  <div class="score-bar-track" role="progressbar" aria-label="Posture score out of 100" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scoreProgress">
+                    <div id="scoreBarFill" class="score-bar-fill state-paused"></div>
+                  </div>
+                  <p id="scoreNote" class="score-note">
+                    Approximate prototype score — not a medical or professional yoga assessment.
+                  </p>
+                </div>
+
+                <div id="w1DiagnosticsPanel" class="w1-diagnostics-panel" hidden aria-live="polite">
+                  <p id="w1DiagTitle" class="w1-diag-title">Warrior I Readiness Check</p>
+                  <ul class="w1-diag-list">
+                    <li><span id="w1DiagLabelFullBody">Full body visible:</span> <strong id="w1DiagFullBody" class="diag-val">No</strong></li>
+                    <li><span id="w1DiagLabelFrontKnee">Front knee:</span> <strong id="w1DiagFrontKnee" class="diag-val">Checking</strong></li>
+                    <li><span id="w1DiagLabelArms">Arms overhead:</span> <strong id="w1DiagArms" class="diag-val">Checking</strong></li>
+                    <li><span id="w1DiagLabelBackLeg">Back leg:</span> <strong id="w1DiagBackLeg" class="diag-val">Checking</strong></li>
+                    <li><span id="w1DiagLabelTorso">Torso:</span> <strong id="w1DiagTorso" class="diag-val">Checking</strong></li>
+                    <li><span id="w1DiagLabelOverall">Overall posture:</span> <strong id="w1DiagOverall" class="diag-val">Checking</strong></li>
+                    <li><span id="w1DiagLabelStability">Stability progress:</span> <strong id="w1DiagStability" class="diag-val">0.0s / 2.0s</strong></li>
+                  </ul>
+                </div>
+
+                <div id="coachingBox" class="coaching-box state-paused">
+                  <p id="coachingLabel" class="coaching-label">Live Feedback</p>
+                  <p id="coachingMessage" class="coaching-message">
+                    Move into the camera frame to continue assessment.
+                  </p>
+                  <p id="secondaryIssues" class="secondary-issues" hidden></p>
+                </div>
+
+                <ul id="tadasanaCriteriaList" class="criteria-list" aria-label="Alignment criteria results">
+                  <li class="criterion-row state-paused" data-criterion="head">
+                    <div class="criterion-main">
+                      <span id="name-criterion-head" class="criterion-name">Head</span>
+                      <span class="criterion-detail" id="detail-head">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-head">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-criterion="shoulders">
+                    <div class="criterion-main">
+                      <span id="name-criterion-shoulders" class="criterion-name">Shoulders</span>
+                      <span class="criterion-detail" id="detail-shoulders">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-shoulders">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-criterion="hips">
+                    <div class="criterion-main">
+                      <span id="name-criterion-hips" class="criterion-name">Hips</span>
+                      <span class="criterion-detail" id="detail-hips">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-hips">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-criterion="sideways">
+                    <div class="criterion-main">
+                      <span id="name-criterion-sideways" class="criterion-name">Torso (Sideways)</span>
+                      <span class="criterion-detail" id="detail-sideways">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-sideways">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-criterion="forward">
+                    <div class="criterion-main">
+                      <span id="name-criterion-forward" class="criterion-name">Torso (Forward)</span>
+                      <span class="criterion-detail" id="detail-forward">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-forward">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-criterion="knees">
+                    <div class="criterion-main">
+                      <span id="name-criterion-knees" class="criterion-name">Knees</span>
+                      <span class="criterion-detail" id="detail-knees">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-knees">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-criterion="heels">
+                    <div class="criterion-main">
+                      <span id="name-criterion-heels" class="criterion-name">Heels</span>
+                      <span class="criterion-detail" id="detail-heels">Waiting</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="pill-heels">—</span>
+                  </li>
+                </ul>
+
+                <ul id="warrior1CriteriaList" class="criteria-list" aria-label="Warrior I alignment criteria results" hidden>
+                  <li class="criterion-row state-paused" data-w1="stance">
+                    <div class="criterion-main">
+                      <span id="w1-name-stance" class="criterion-name">Wide Stance</span>
+                      <span class="criterion-detail" id="w1-detail-stance">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-stance">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-w1="frontKnee">
+                    <div class="criterion-main">
+                      <span id="w1-name-frontKnee" class="criterion-name">Front Knee Bend</span>
+                      <span class="criterion-detail" id="w1-detail-frontKnee">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-frontKnee">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-w1="kneeOverAnkle">
+                    <div class="criterion-main">
+                      <span id="w1-name-kneeOverAnkle" class="criterion-name">Knee Over Ankle</span>
+                      <span class="criterion-detail" id="w1-detail-kneeOverAnkle">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-kneeOverAnkle">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-w1="backLeg">
+                    <div class="criterion-main">
+                      <span id="w1-name-backLeg" class="criterion-name">Back Leg Extension</span>
+                      <span class="criterion-detail" id="w1-detail-backLeg">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-backLeg">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-w1="arms">
+                    <div class="criterion-main">
+                      <span id="w1-name-arms" class="criterion-name">Arms Overhead</span>
+                      <span class="criterion-detail" id="w1-detail-arms">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-arms">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-w1="torso">
+                    <div class="criterion-main">
+                      <span id="w1-name-torso" class="criterion-name">Upright Torso</span>
+                      <span class="criterion-detail" id="w1-detail-torso">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-torso">—</span>
+                  </li>
+                  <li class="criterion-row state-paused" data-w1="headShoulders">
+                    <div class="criterion-main">
+                      <span id="w1-name-headShoulders" class="criterion-name">Head &amp; Shoulders</span>
+                      <span class="criterion-detail" id="w1-detail-headShoulders">Checking...</span>
+                    </div>
+                    <span class="criterion-pill state-paused" id="w1-pill-headShoulders">—</span>
+                  </li>
+                </ul>
+              </aside>
+            </div>
+          </section>
         </div>
 
-        <aside class="assessment-panel" aria-label="Tadasana posture assessment" aria-live="polite">
-          <div class="assessment-header">
-            <h3 id="assessmentPanelTitle">Tadasana Assessment</h3>
-            <span id="assessmentBadge" class="assessment-badge state-paused">Paused</span>
-          </div>
-
-          <div class="score-card">
-            <div class="score-top-row">
-              <span id="scoreLabel" class="score-label">Posture Score</span>
-              <span id="postureScore" class="score-value state-paused">—</span>
+        <!-- ==================== VIEW 3: PROGRESS & STATS ==================== -->
+        <div id="view-progress" class="app-view" hidden>
+          <section class="panel-card">
+            <h2 id="progressViewHeading">Progress &amp; Stats</h2>
+            <p class="view-lead">Tracked strictly from your real completed sets saved in this browser.</p>
+            <div class="summary-grid summary-grid-tight">
+              <article class="kpi-card">
+                <div class="kpi-body">
+                  <span class="kpi-label">Consistency (This Week)</span>
+                  <strong id="pvConsistencyVal" class="kpi-value">0%</strong>
+                  <span class="kpi-sub">Active days out of 7</span>
+                </div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-body">
+                  <span class="kpi-label">Current Streak</span>
+                  <strong id="pvStreakVal" class="kpi-value">0 days</strong>
+                  <span class="kpi-sub">Consecutive days practiced</span>
+                </div>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-body">
+                  <span class="kpi-label">Completed Sessions</span>
+                  <strong id="pvSessionsVal" class="kpi-value">0</strong>
+                  <span class="kpi-sub">Full Tadasana + Warrior I flows</span>
+                </div>
+              </article>
             </div>
-            <div class="score-bar-track" role="progressbar" aria-label="Posture score out of 100" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scoreProgress">
-              <div id="scoreBarFill" class="score-bar-fill state-paused"></div>
+            <div class="weekly-chart-wrap">
+              <p class="sub-label">Weekly Active Practice Seconds</p>
+              <div id="pvWeeklyChart" class="weekly-bar-chart weekly-bar-chart-tall"></div>
             </div>
-            <p id="scoreNote" class="score-note">
-              Approximate prototype score — not a medical or professional yoga assessment.
-            </p>
-          </div>
+          </section>
 
-          <div id="w1DiagnosticsPanel" class="w1-diagnostics-panel" hidden aria-live="polite">
-            <p id="w1DiagTitle" class="w1-diag-title">Warrior I Readiness Check</p>
-            <ul class="w1-diag-list">
-              <li><span id="w1DiagLabelFullBody">Full body visible:</span> <strong id="w1DiagFullBody" class="diag-val">No</strong></li>
-              <li><span id="w1DiagLabelFrontKnee">Front knee:</span> <strong id="w1DiagFrontKnee" class="diag-val">Checking</strong></li>
-              <li><span id="w1DiagLabelArms">Arms overhead:</span> <strong id="w1DiagArms" class="diag-val">Checking</strong></li>
-              <li><span id="w1DiagLabelBackLeg">Back leg:</span> <strong id="w1DiagBackLeg" class="diag-val">Checking</strong></li>
-              <li><span id="w1DiagLabelTorso">Torso:</span> <strong id="w1DiagTorso" class="diag-val">Checking</strong></li>
-              <li><span id="w1DiagLabelOverall">Overall posture:</span> <strong id="w1DiagOverall" class="diag-val">Checking</strong></li>
-              <li><span id="w1DiagLabelStability">Stability progress:</span> <strong id="w1DiagStability" class="diag-val">0.0s / 2.0s</strong></li>
-            </ul>
-          </div>
+          <section class="panel-card">
+            <h2 id="progressAchievementsHeading">All Achievements</h2>
+            <div id="pvAchievementsGrid" class="achievements-grid"></div>
+          </section>
+        </div>
 
-          <div id="coachingBox" class="coaching-box state-paused">
-            <p id="coachingLabel" class="coaching-label">Live Feedback</p>
-            <p id="coachingMessage" class="coaching-message">
-              Move into the camera frame to continue assessment.
-            </p>
-            <p id="secondaryIssues" class="secondary-issues" hidden></p>
-          </div>
+        <!-- ==================== VIEW 4: MY PLAN ==================== -->
+        <div id="view-plan" class="app-view" hidden>
+          <section class="panel-card">
+            <div class="panel-card-header">
+              <h2>Today's Guided Plan</h2>
+              <button type="button" class="hero-cta-btn hero-cta-sm" data-action="start-tadasana">Start Practice &rarr;</button>
+            </div>
+            <p class="view-lead">Complete 3 sets of Tadasana to unlock Warrior I automatically, with posture-triggered timers and a 5-second break after Set 2.</p>
+            <div class="plan-sequence">
+              <div class="plan-step">
+                <span class="plan-num">1</span>
+                <div>
+                  <strong>Tadasana (Mountain Pose)</strong>
+                  <p>3 sets × 10 seconds · Full-body posture monitoring</p>
+                </div>
+                <span id="planStatusTadasana" class="soft-pill">0 / 3 sets</span>
+              </div>
+              <div class="plan-step">
+                <span class="plan-num">2</span>
+                <div>
+                  <strong>Warrior I (Virabhadrasana I)</strong>
+                  <p>3 sets × 10 seconds · Pose-specific lunge &amp; arms check</p>
+                </div>
+                <span id="planStatusWarrior1" class="soft-pill">Locked</span>
+              </div>
+            </div>
+          </section>
 
-          <ul id="tadasanaCriteriaList" class="criteria-list" aria-label="Alignment criteria results">
-            <li class="criterion-row state-paused" data-criterion="head">
-              <div class="criterion-main">
-                <span id="name-criterion-head" class="criterion-name">Head</span>
-                <span class="criterion-detail" id="detail-head">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-head">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-criterion="shoulders">
-              <div class="criterion-main">
-                <span id="name-criterion-shoulders" class="criterion-name">Shoulders</span>
-                <span class="criterion-detail" id="detail-shoulders">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-shoulders">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-criterion="hips">
-              <div class="criterion-main">
-                <span id="name-criterion-hips" class="criterion-name">Hips</span>
-                <span class="criterion-detail" id="detail-hips">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-hips">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-criterion="sideways">
-              <div class="criterion-main">
-                <span id="name-criterion-sideways" class="criterion-name">Torso (Sideways)</span>
-                <span class="criterion-detail" id="detail-sideways">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-sideways">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-criterion="forward">
-              <div class="criterion-main">
-                <span id="name-criterion-forward" class="criterion-name">Torso (Forward)</span>
-                <span class="criterion-detail" id="detail-forward">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-forward">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-criterion="knees">
-              <div class="criterion-main">
-                <span id="name-criterion-knees" class="criterion-name">Knees</span>
-                <span class="criterion-detail" id="detail-knees">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-knees">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-criterion="heels">
-              <div class="criterion-main">
-                <span id="name-criterion-heels" class="criterion-name">Heels</span>
-                <span class="criterion-detail" id="detail-heels">Waiting</span>
-              </div>
-              <span class="criterion-pill state-paused" id="pill-heels">—</span>
-            </li>
-          </ul>
+          <section class="panel-card">
+            <h2>Weekly Practice Plan</h2>
+            <div id="pvWeeklyCalendar" class="weekly-calendar"></div>
+          </section>
+        </div>
 
-          <ul id="warrior1CriteriaList" class="criteria-list" aria-label="Warrior I alignment criteria results" hidden>
-            <li class="criterion-row state-paused" data-w1="stance">
-              <div class="criterion-main">
-                <span id="w1-name-stance" class="criterion-name">Wide Stance</span>
-                <span class="criterion-detail" id="w1-detail-stance">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-stance">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-w1="frontKnee">
-              <div class="criterion-main">
-                <span id="w1-name-frontKnee" class="criterion-name">Front Knee Bend</span>
-                <span class="criterion-detail" id="w1-detail-frontKnee">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-frontKnee">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-w1="kneeOverAnkle">
-              <div class="criterion-main">
-                <span id="w1-name-kneeOverAnkle" class="criterion-name">Knee Over Ankle</span>
-                <span class="criterion-detail" id="w1-detail-kneeOverAnkle">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-kneeOverAnkle">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-w1="backLeg">
-              <div class="criterion-main">
-                <span id="w1-name-backLeg" class="criterion-name">Back Leg Extension</span>
-                <span class="criterion-detail" id="w1-detail-backLeg">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-backLeg">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-w1="arms">
-              <div class="criterion-main">
-                <span id="w1-name-arms" class="criterion-name">Arms Overhead</span>
-                <span class="criterion-detail" id="w1-detail-arms">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-arms">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-w1="torso">
-              <div class="criterion-main">
-                <span id="w1-name-torso" class="criterion-name">Upright Torso</span>
-                <span class="criterion-detail" id="w1-detail-torso">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-torso">—</span>
-            </li>
-            <li class="criterion-row state-paused" data-w1="headShoulders">
-              <div class="criterion-main">
-                <span id="w1-name-headShoulders" class="criterion-name">Head &amp; Shoulders</span>
-                <span class="criterion-detail" id="w1-detail-headShoulders">Checking...</span>
-              </div>
-              <span class="criterion-pill state-paused" id="w1-pill-headShoulders">—</span>
-            </li>
-          </ul>
-        </aside>
-      </div>
-    </section>
+        <!-- ==================== VIEW 5: YOGA LIBRARY ==================== -->
+        <div id="view-library" class="app-view" hidden>
+          <section class="panel-card">
+            <h2>Yoga Library</h2>
+            <p class="view-lead">Explore supported AI-monitored poses and upcoming additions.</p>
+            <div class="library-grid">
+              <article class="library-card">
+                <span class="asana-status-badge status-ready">Available</span>
+                <h3>Tadasana (Mountain Pose)</h3>
+                <p>Foundation standing pose focusing on level shoulders, level hips, straight relaxed knees, and upright posture.</p>
+                <p class="library-meta">Beginner · AI Posture Tracking · 3 sets × 10s</p>
+                <button type="button" class="asana-btn" data-action="start-tadasana">Practice Now</button>
+              </article>
+              <article class="library-card">
+                <span class="asana-status-badge status-ready" id="libWarrior1Badge">Unlocks after Tadasana</span>
+                <h3>Warrior I (Virabhadrasana I)</h3>
+                <p>Energizing lunge pose strengthening legs and encouraging upright torso with arms raised overhead.</p>
+                <p class="library-meta">Beginner–Intermediate · AI Posture Tracking · 3 sets × 10s</p>
+                <button type="button" class="asana-btn" id="libWarrior1Btn" data-action="start-warrior1">Practice Now</button>
+              </article>
+              <article class="library-card is-upcoming">
+                <span class="upcoming-badge">Coming Soon</span>
+                <h3>Vrikshasana (Tree Pose)</h3>
+                <p>One-legged balance pose to cultivate focus and ankle stability.</p>
+                <button type="button" class="rec-btn" disabled>Upcoming</button>
+              </article>
+              <article class="library-card is-upcoming">
+                <span class="upcoming-badge">Coming Soon</span>
+                <h3>Trikonasana (Triangle Pose)</h3>
+                <p>Side-opening standing stretch for hips, hamstrings, and spine length.</p>
+                <button type="button" class="rec-btn" disabled>Upcoming</button>
+              </article>
+            </div>
+          </section>
+        </div>
 
-    <footer>
-      <p id="footerText">AI-powered posture feedback prototype</p>
-    </footer>
-  </main>
+        <!-- ==================== VIEW 6: SETTINGS ==================== -->
+        <div id="view-settings" class="app-view" hidden>
+          <section class="panel-card">
+            <h2>Settings</h2>
+            <p class="view-lead">Manage language, voice instructor, and stored session progress.</p>
+            <div class="settings-list">
+              <div class="settings-row">
+                <div>
+                  <strong>Instructor Language</strong>
+                  <p>Changes all instructions, status labels, and voice coaching immediately.</p>
+                </div>
+                <select id="settingsLanguageSelect" class="language-select" aria-label="Instructor Language">
+                  <option value="en">English</option>
+                  <option value="ta">தமிழ் (Tamil)</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>AI Voice Instructor</strong>
+                  <p>Speaks posture corrections once per state change with cooldown protection.</p>
+                </div>
+                <button type="button" id="settingsVoiceToggle" class="btn-secondary">Voice: On</button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>Set Duration Configuration</strong>
+                  <p>Demo mode currently active: 3 sets × 10 seconds per pose (5s rest after Set 2).</p>
+                </div>
+                <span class="soft-pill">10s / set (Demo)</span>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>Reset Stored Progress</strong>
+                  <p>Clears saved sets, session history, weekly calendar, and achievements in this browser.</p>
+                </div>
+                <button type="button" id="settingsResetBtn" class="btn-exit">Reset Progress</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="app-footer">
+          <p id="footerText">AI-powered posture feedback prototype</p>
+        </footer>
+      </main>
+    </div>
+  </div>
 
   <script type="module" src="script.js"></script>
 </body>
