@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -20,13 +19,30 @@
         <p id="status">Camera is not started.</p>
       </div>
 
-      <div class="instructions" role="note" aria-label="Full-body positioning instructions">
-        <p class="instructions-title">Full-Body Setup</p>
-        <ul>
-          <li>Step back about <strong>6–8 feet (2–2.5 m)</strong> so your entire body fits in the frame.</li>
-          <li>Keep your <strong>head, shoulders, hips, knees, ankles, and feet</strong> fully visible.</li>
-          <li>Place your device at chest or waist height in a well-lit space.</li>
-        </ul>
+      <div class="info-grid">
+        <div class="instructions" role="note" aria-label="Full-body positioning instructions">
+          <p class="instructions-title">Full-Body Setup</p>
+          <ul>
+            <li id="setupDistanceText">Step <strong>far enough back</strong> so your entire body fits in the frame (exact distance depends on your device and camera lens).</li>
+            <li>Keep your <strong>head, shoulders, hips, knees, ankles, and feet</strong> fully visible.</li>
+            <li>Place your device at chest or waist height in a well-lit space.</li>
+          </ul>
+        </div>
+
+        <div class="instructions pose-instructions" role="note" aria-label="How to perform Tadasana">
+          <p class="instructions-title">How to Perform Tadasana</p>
+          <ol class="pose-steps">
+            <li>Stand straight.</li>
+            <li>Keep both feet on the floor.</li>
+            <li>Keep your knees straight but relaxed.</li>
+            <li>Keep your hips balanced.</li>
+            <li>Keep your shoulders level.</li>
+            <li>Keep your head straight.</li>
+            <li>Relax your arms beside your body.</li>
+            <li>Breathe slowly.</li>
+            <li>Hold the pose for 20–30 seconds.</li>
+          </ol>
+        </div>
       </div>
 
       <div class="status-panel" aria-live="polite">
@@ -45,28 +61,132 @@
           <li data-region="ankles" class="landmark-chip">Ankles</li>
           <li data-region="feet" class="landmark-chip">Feet</li>
         </ul>
+      </div>
+
+      <div class="trainer-toolbar" role="region" aria-label="Trainer mode controls">
+        <div class="toolbar-title-group">
+          <span class="toolbar-pose">Tadasana – Mountain Pose</span>
+          <span id="trainerBodyBadge" class="body-badge state-idle">Waiting</span>
         </div>
-
-
-      <div class="camera-stage">
-        <div id="cameraBox" class="camera-box">
-          <div id="cameraPlaceholder" class="camera-placeholder">
-            <span class="placeholder-icon" aria-hidden="true">🧍</span>
-            <p>Full-body camera preview</p>
-            <small>Frame your head to feet inside the view</small>
-          </div>
-          <video id="webcam" autoplay playsinline muted></video>
-          <canvas id="output"></canvas>
-          <div class="frame-guide" aria-hidden="true">
-            <span class="corner top-left"></span>
-            <span class="corner top-right"></span>
-            <span class="corner bottom-left"></span>
-            <span class="corner bottom-right"></span>
-          </div>
+        <div class="toolbar-timer-group" aria-label="Session timer">
+          <span class="timer-label">Session</span>
+          <span id="sessionTimer" class="session-timer" aria-live="off">00:00</span>
+          <button type="button" id="resetTimerButton" class="btn-subtle" aria-label="Reset session timer">Reset</button>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="voiceToggleButton" class="btn-secondary" aria-pressed="true">Voice: On</button>
+          <button type="button" id="exitTrainerButton" class="btn-exit">Exit Trainer Mode</button>
         </div>
       </div>
 
-      <button id="startButton">Start Camera &amp; Pose Tracking</button>
+      <div class="workspace-grid">
+        <div class="camera-column">
+          <div class="camera-stage">
+            <div id="cameraBox" class="camera-box">
+              <div id="cameraPlaceholder" class="camera-placeholder">
+                <span class="placeholder-icon" aria-hidden="true">🧍</span>
+                <p>Full-body camera preview</p>
+                <small>Frame your head to feet inside the view</small>
+              </div>
+              <video id="webcam" autoplay playsinline muted></video>
+              <canvas id="output"></canvas>
+              <div class="frame-guide" aria-hidden="true">
+                <span class="corner top-left"></span>
+                <span class="corner top-right"></span>
+                <span class="corner bottom-left"></span>
+                <span class="corner bottom-right"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="primary-controls">
+            <button id="startButton">Start Camera &amp; Pose Tracking</button>
+            <button type="button" id="enterTrainerButton" class="btn-trainer">Start Trainer Mode</button>
+          </div>
+          <p id="voiceStatusNote" class="voice-status-note">Voice coaching is on. Corrections speak with a cooldown so they don't repeat.</p>
+          <p id="lastSpokenNote" class="voice-status-note last-spoken-note" aria-live="off">Last spoken: —</p>
+        </div>
+
+        <aside class="assessment-panel" aria-label="Tadasana posture assessment" aria-live="polite">
+          <div class="assessment-header">
+            <h3>Tadasana Assessment</h3>
+            <span id="assessmentBadge" class="assessment-badge state-paused">Paused</span>
+          </div>
+
+          <div class="score-card">
+            <div class="score-top-row">
+              <span class="score-label">Posture Score</span>
+              <span id="postureScore" class="score-value state-paused">—</span>
+            </div>
+            <div class="score-bar-track" role="progressbar" aria-label="Posture score out of 100" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scoreProgress">
+              <div id="scoreBarFill" class="score-bar-fill state-paused"></div>
+            </div>
+            <p class="score-note">
+              Approximate prototype score — not a medical or professional yoga assessment.
+            </p>
+          </div>
+
+          <div id="coachingBox" class="coaching-box state-paused">
+            <p class="coaching-label">Live Feedback</p>
+            <p id="coachingMessage" class="coaching-message">
+              Move into the camera frame to continue assessment.
+            </p>
+            <p id="secondaryIssues" class="secondary-issues" hidden></p>
+          </div>
+
+          <ul class="criteria-list" aria-label="Alignment criteria results">
+            <li class="criterion-row state-paused" data-criterion="head">
+              <div class="criterion-main">
+                <span class="criterion-name">Head</span>
+                <span class="criterion-detail" id="detail-head">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-head">—</span>
+            </li>
+            <li class="criterion-row state-paused" data-criterion="shoulders">
+              <div class="criterion-main">
+                <span class="criterion-name">Shoulders</span>
+                <span class="criterion-detail" id="detail-shoulders">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-shoulders">—</span>
+            </li>
+            <li class="criterion-row state-paused" data-criterion="hips">
+              <div class="criterion-main">
+                <span class="criterion-name">Hips</span>
+                <span class="criterion-detail" id="detail-hips">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-hips">—</span>
+            </li>
+            <li class="criterion-row state-paused" data-criterion="sideways">
+              <div class="criterion-main">
+                <span class="criterion-name">Torso (Sideways)</span>
+                <span class="criterion-detail" id="detail-sideways">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-sideways">—</span>
+            </li>
+            <li class="criterion-row state-paused" data-criterion="forward">
+              <div class="criterion-main">
+                <span class="criterion-name">Torso (Forward)</span>
+                <span class="criterion-detail" id="detail-forward">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-forward">—</span>
+            </li>
+            <li class="criterion-row state-paused" data-criterion="knees">
+              <div class="criterion-main">
+                <span class="criterion-name">Knees</span>
+                <span class="criterion-detail" id="detail-knees">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-knees">—</span>
+            </li>
+            <li class="criterion-row state-paused" data-criterion="heels">
+              <div class="criterion-main">
+                <span class="criterion-name">Heels</span>
+                <span class="criterion-detail" id="detail-heels">Waiting</span>
+              </div>
+              <span class="criterion-pill state-paused" id="pill-heels">—</span>
+            </li>
+          </ul>
+        </aside>
+      </div>
     </section>
 
     <footer>
