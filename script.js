@@ -1,4 +1,3 @@
-
 import {
   FilesetResolver,
   PoseLandmarker
@@ -9,9 +8,79 @@ const canvas = document.getElementById("output");
 const ctx = canvas.getContext("2d");
 const statusText = document.getElementById("status");
 const startButton = document.getElementById("startButton");
+const cameraBox = document.getElementById("cameraBox");
+const bodyStatus = document.getElementById("bodyStatus");
+const bodyMessage = document.getElementById("bodyMessage");
+const regionChips = Array.from(document.querySelectorAll(".landmark-chip"));
+
+const assessmentBadge = document.getElementById("assessmentBadge");
+const postureScoreEl = document.getElementById("postureScore");
+const scoreBarFill = document.getElementById("scoreBarFill");
+const scoreProgress = document.getElementById("scoreProgress");
+const coachingBox = document.getElementById("coachingBox");
+const coachingMessage = document.getElementById("coachingMessage");
+const secondaryIssuesEl = document.getElementById("secondaryIssues");
+
+const setupDistanceText = document.getElementById("setupDistanceText");
+const trainerBodyBadge = document.getElementById("trainerBodyBadge");
+const sessionTimerEl = document.getElementById("sessionTimer");
+const resetTimerButton = document.getElementById("resetTimerButton");
+const voiceToggleButton = document.getElementById("voiceToggleButton");
+const voiceStatusNote = document.getElementById("voiceStatusNote");
+const voiceFallbackNote = document.getElementById("voiceFallbackNote");
+const lastSpokenNote = document.getElementById("lastSpokenNote");
+const languageSelect = document.getElementById("languageSelect");
+const toolbarLanguageSelect = document.getElementById("toolbarLanguageSelect");
+const enterTrainerButton = document.getElementById("enterTrainerButton");
+const exitTrainerButton = document.getElementById("exitTrainerButton");
+
+// Today's Practice dashboard & guided session elements
+const activePoseTitle = document.getElementById("activePoseTitle");
+const toolbarPoseTitle = document.getElementById("toolbarPoseTitle");
+const assessmentPanelTitle = document.getElementById("assessmentPanelTitle");
+const tadasanaInstructionsBox = document.getElementById("tadasanaInstructionsBox");
+const warrior1InstructionsBox = document.getElementById("warrior1InstructionsBox");
+const tadasanaCriteriaList = document.getElementById("tadasanaCriteriaList");
+const warrior1CriteriaList = document.getElementById("warrior1CriteriaList");
+const w1DiagnosticsPanel = document.getElementById("w1DiagnosticsPanel");
+const w1DiagFullBody = document.getElementById("w1DiagFullBody");
+const w1DiagFrontKnee = document.getElementById("w1DiagFrontKnee");
+const w1DiagArms = document.getElementById("w1DiagArms");
+const w1DiagBackLeg = document.getElementById("w1DiagBackLeg");
+const w1DiagTorso = document.getElementById("w1DiagTorso");
+const w1DiagOverall = document.getElementById("w1DiagOverall");
+const w1DiagStability = document.getElementById("w1DiagStability");
+const practiceSummaryText = document.getElementById("practiceSummaryText");
+const resetPracticeButton = document.getElementById("resetPracticeButton");
+const completionCard = document.getElementById("completionCard");
+const startNewPracticeButton = document.getElementById("startNewPracticeButton");
+const summaryTadasanaEl = document.getElementById("summary-tadasana");
+const summaryWarrior1El = document.getElementById("summary-warrior1");
+const summaryTotalTimeEl = document.getElementById("summary-total-time");
+const summaryStatusEl = document.getElementById("summary-status");
+
+const practiceHud = document.getElementById("practiceHud");
+const hudAsanaName = document.getElementById("hudAsanaName");
+const hudSetLabel = document.getElementById("hudSetLabel");
+const hudMonitorBadge = document.getElementById("hudMonitorBadge");
+const hudProgressDots = document.getElementById("hudProgressDots");
+const hudCompletedLabel = document.getElementById("hudCompletedLabel");
+const hudMessage = document.getElementById("hudMessage");
+const hudTimerLabel = document.getElementById("hudTimerLabel");
+const hudCountdown = document.getElementById("hudCountdown");
+const hudPauseResumeButton = document.getElementById("hudPauseResumeButton");
+const hudReadyBarWrap = document.getElementById("hudReadyBarWrap");
+const hudReadyFill = document.getElementById("hudReadyFill");
+const hudReadyText = document.getElementById("hudReadyText");
+const hudNextAsanaButton = document.getElementById("hudNextAsanaButton");
+const hudExitPracticeButton = document.getElementById("hudExitPracticeButton");
 
 let poseLandmarker;
 let lastVideoTime = -1;
+let isTrackingActive = false;
+let isStarting = false;
+
+const VISIBILITY_THRESHOLD = 0.5;
 
 const connections = [
   [11, 12],
@@ -25,9 +94,3612 @@ const connections = [
   [28, 30], [30, 32]
 ];
 
+const BODY_REGIONS = [
+  { key: "head", label: "head", mode: "any", indices: [0, 7, 8] },
+  { key: "shoulders", label: "shoulders", mode: "all", indices: [11, 12] },
+  { key: "hips", label: "hips", mode: "all", indices: [23, 24] },
+  { key: "knees", label: "knees", mode: "all", indices: [25, 26] },
+  { key: "ankles", label: "ankles", mode: "all", indices: [27, 28] },
+  { key: "feet", label: "feet", mode: "pairs", groups: [[29, 31], [30, 32]] }
+];
+
+/*
+ * Configurable Tadasana (Mountain Pose) assessment settings.
+ * Each condition uses ONLY its own dedicated body landmarks (NEVER hands/wrists 13–22).
+ * Hysteresis (fail vs clear) prevents flickering near threshold boundaries.
+ */
+const TADASANA_CONFIG = {
+  // Minimum landmark visibility for core 2D posture checks.
+  assessmentVisibility: 0.55,
+
+  // Stricter visibility for noisy front-camera foot/heel & 3D Z-axis checks.
+  heelVisibility: 0.72,
+  forwardVisibility: 0.6,
+
+  // Number of recent frames averaged per independent condition.
+  smoothingWindow: 6,
+
+  // Minimum duration (ms) a state transition must persist before switching UI/voice.
+  feedbackHoldMs: 450,
+
+  // Criterion weights (sum = 100) for the approximate prototype score.
+  weights: {
+    forward: 14,
+    sideways: 16,
+    shoulders: 18,
+    hips: 16,
+    knees: 20,
+    heels: 8,
+    head: 8
+  },
+
+  // Forward lean (3D worldLandmarks shoulderMid -> hipMid pitch, degrees).
+  forward: {
+    failDeg: 13,
+    clearDeg: 9,
+    maxDeg: 35
+  },
+
+  // Sideways lean (2D shoulderMid -> hipMid angle from vertical, degrees).
+  sideways: {
+    failDeg: 8,
+    clearDeg: 5.5,
+    maxDeg: 22
+  },
+
+  // Shoulder tilt (2D leftShoulder 11 -> rightShoulder 12 from horizontal, degrees).
+  shoulders: {
+    failDeg: 6,
+    clearDeg: 4.2,
+    maxDeg: 20
+  },
+
+  // Hip tilt (2D leftHip 23 -> rightHip 24 from horizontal, degrees; validated with shoulders).
+  // Slightly wider than shoulders to prevent casual/clothing noise from masking other checks.
+  hips: {
+    failDeg: 8,
+    clearDeg: 5.5,
+    maxDeg: 22
+  },
+
+  // Knee bend (hip -> knee -> ankle angle; 180° is straight).
+  knees: {
+    failBelowDeg: 162,
+    clearAboveDeg: 166,
+    minDeg: 120
+  },
+
+  // Lifted heels (ONLY ankle 27/28, heel 29/30, toe 31/32 landmarks).
+  // Metric: (toe.y - heel.y) / distance(ankle, toe) per foot.
+  // Flat standing feet on a front-view webcam typically stay ~0.05–0.52.
+  // Truly lifting heels onto toes pushes BOTH feet sharply higher (> 0.70 or > +0.28 over baseline).
+  heels: {
+    failLiftRatio: 0.70,
+    clearLiftRatio: 0.56,
+    baselineRiseFail: 0.28,
+    baselineRiseClear: 0.18,
+    maxLiftRatio: 1.4,
+    baselineFrames: 12
+  },
+
+  // Head tilt (ear 7/8 horizontal tilt combined with ear-mid -> shoulder-mid lateral lean).
+  head: {
+    failTiltDeg: 9,
+    clearTiltDeg: 6.2,
+    maxTiltDeg: 26
+  }
+};
+
+/*
+ * Exact condition-to-message mapping. Every condition maps ONLY to its own message.
+ * No generic fallback can ever assign the heel message to another condition.
+ */
+const POSTURE_MESSAGES = {
+  forward: "Your posture is incorrect. Stand straight.",
+  sideways: "You are leaning to one side. Balance your body.",
+  shoulders: "Your shoulders are uneven. Keep them level.",
+  hips: "Your hips are uneven. Balance your hips.",
+  knees: "Your knees are bent. Straighten them gently.",
+  heels: "Your heels are lifted. Keep them on the floor.",
+  head: "Your head is tilted. Look straight ahead.",
+  fullBodyMissing: "I cannot see your full body. Move back a little.",
+  checking: "Checking posture...",
+  correct: "Correct! Your Tadasana posture looks good. Keep holding the pose."
+};
+
+// Priority order when multiple conditions fail simultaneously.
+const CONDITION_PRIORITY = [
+  "shoulders",
+  "sideways",
+  "knees",
+  "head",
+  "hips",
+  "forward",
+  "heels"
+];
+
+const CRITERION_KEYS = ["head", "shoulders", "hips", "sideways", "forward", "knees", "heels"];
+
+/*
+ * Configurable framing instruction text.
+ * Exact standing distance varies by device screen size, webcam field of view,
+ * and room setup — adjust these labels as needed rather than assuming one distance.
+ */
+const CAMERA_SETUP_CONFIG = {
+  distanceHint: "far enough back so your entire body fits in the frame (often around 5–8 ft / 1.5–2.5 m)",
+  deviceNote: "Exact framing distance depends on your device and camera lens."
+};
+
+/*
+ * Configurable browser SpeechSynthesis settings for hands-free coaching.
+ */
+/*
+ * State-based voice coaching settings.
+ * Speaks ONCE on each real posture state transition instead of repeating on a timer.
+ */
+const VOICE_CONFIG = {
+  enabledByDefault: true,
+  minTransitionGapMs: 1200, // Anti-flap gap if two different states change back-to-back
+  speakingTimeoutMs: 10000, // Safety expiry if a browser drops utterance.onend
+  rate: 0.95,
+  pitch: 1.0,
+  volume: 1.0
+};
+
+const voiceSupported =
+  typeof window !== "undefined" &&
+  "speechSynthesis" in window &&
+  typeof SpeechSynthesisUtterance !== "undefined";
+
+const voiceState = {
+  enabled: VOICE_CONFIG.enabledByDefault && voiceSupported,
+  isSpeaking: false,
+  speakingStartedAt: 0,
+  lastTransitionSpokenAt: -Infinity,
+  lastAnnouncedStateKey: null, // State-based memory: stays silent while same state persists
+  lastSpokenText: ""
+};
+
+const sessionState = {
+  isTrainerMode: false,
+  timerIntervalId: null,
+  startedAtMs: null,
+  accumulatedMs: 0
+};
+
+/* ---------- Milestone 4: Guided Multi-Asana Practice Configuration ---------- */
+
+// Set duration per set (seconds). Demo mode: 10s. Change back to 30 after the demo!
+const DEMO_SET_DURATION_SECONDS = 10;
+const DEMO_TOTAL_PER_ASANA_SECONDS = DEMO_SET_DURATION_SECONDS * 3;
+
+function formatDurationLabel(totalSeconds, lang = "en") {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  if (lang === "ta") {
+    if (mins > 0 && secs > 0) return `${mins} நிமிடம் ${secs} விநாடிகள்`;
+    if (mins > 0) return `${mins} நிமிடங்கள்`;
+    return `${secs} விநாடிகள்`;
+  }
+  const minPart = mins === 1 ? "1 minute" : `${mins} minutes`;
+  const secPart = secs === 1 ? "1 second" : `${secs} seconds`;
+  if (mins > 0 && secs > 0) return `${minPart} ${secPart}`;
+  if (mins > 0) return minPart;
+  return secPart;
+}
+
+const PRACTICE_CONFIG = {
+  storageKey: "yogabuddy_practice_v1",
+  languageStorageKey: "yogabuddy_language_v1",
+  defaultSetDurationSeconds: DEMO_SET_DURATION_SECONDS,
+  restAfterSet2Seconds: 5, // 5-second rest ONLY between Set 2 and Set 3
+  readyHoldMs: 2000,       // Require 2 continuous seconds of CORRECT posture before starting any set
+  asanas: [
+    {
+      id: "tadasana",
+      name: "Tadasana",
+      displayTitle: "Tadasana – Mountain Pose",
+      totalSets: 3,
+      setDurationSeconds: DEMO_SET_DURATION_SECONDS,
+      totalTargetLabel: formatDurationLabel(DEMO_TOTAL_PER_ASANA_SECONDS, "en"),
+      assessmentMode: "tadasana"
+    },
+    {
+      id: "warrior1",
+      name: "Warrior I (Virabhadrasana I)",
+      displayTitle: "Warrior I – Virabhadrasana I",
+      totalSets: 3,
+      setDurationSeconds: DEMO_SET_DURATION_SECONDS,
+      totalTargetLabel: formatDurationLabel(DEMO_TOTAL_PER_ASANA_SECONDS, "en"),
+      // Separate Warrior I rules (NEVER reuses Tadasana detection rules).
+      assessmentMode: "warrior1"
+    }
+  ]
+};
+
+/*
+ * Dedicated Warrior I (Virabhadrasana I) posture thresholds.
+ * Completely independent from Tadasana rules.
+ * Tuned for real-world front, diagonal, and mirrored webcams so normal
+ * beginner Warrior I poses trigger reliably while Tadasana stays rejected.
+ * Note: A single 2D webcam cannot accurately measure hip rotation, heel pressure, or 3D depth.
+ */
+const WARRIOR1_CONFIG = {
+  visibility: 0.45,          // Per-criterion confidence (avoids permanent lockout on raised arms)
+  minStanceRatio: 1.05,      // Ankle distance / shoulder width (allows diagonal/front lunge views)
+  minKneeAngleDiffDeg: 18,   // Alternative lunge cue: backKneeDeg - frontKneeDeg >= 18°
+  frontKneeMaxDeg: 155,      // Bent front knee angle (Tadasana straight legs ~168–180°)
+  maxKneeAnkleOffset: 0.75,  // Generous knee-over-ankle ratio for diagonal camera angles
+  backKneeMinDeg: 140,       // Straighter back leg extension
+  armRaiseMarginY: -0.02,    // Wrist near/above shoulder height (smaller Y = higher on screen)
+  elbowRaiseMarginY: 0.02,   // Fallback when wrists graze/clip above top edge of frame
+  minElbowDeg: 105,          // Reasonably extended raised elbows
+  maxTorsoSideLeanDeg: 22,   // Upright torso over hips
+  maxShoulderTiltDeg: 16,    // Tolerates natural shoulder twist in diagonal lunge
+  maxHeadTiltDeg: 20,        // Tolerates looking slightly upward toward raised hands
+  smoothingFrames: 5,        // Rolling smoothing window to ignore 1-frame MediaPipe jitter
+  readyGraceMs: 350          // Brief grace window before resetting stability on momentary blip
+};
+
+const warrior1Runtime = {
+  recentPassFlags: [],       // Rolling window of recent pose pass booleans
+  lastResult: null,
+  unstableSinceMs: null
+};
+
+const W1_CRITERION_KEYS = [
+  "stance",
+  "frontKnee",
+  "kneeOverAnkle",
+  "backLeg",
+  "arms",
+  "torso",
+  "headShoulders"
+];
+
+/* ---------- English & Tamil (தமிழ்) Localization ---------- */
+
+const I18N = {
+  en: {
+    langTag: "en-IN",
+    tagline: "Your personal AI yoga posture coach",
+    languageLabel: "Language",
+    todaysPractice: "Today's Practice",
+    resetProgress: "Reset Progress",
+    asana1Order: "ASANA 1",
+    asana2Order: "ASANA 2",
+    tadasanaName: "Tadasana",
+    tadasanaTitle: "Tadasana – Mountain Pose",
+    tadasanaSubtitle: "Mountain Pose",
+    warrior1Name: "Warrior I (Virabhadrasana I)",
+    warrior1Title: "Warrior I – Virabhadrasana I",
+    warrior1Subtitle: "Unlock after completing 3 Tadasana sets",
+    goalLabel: "Goal:",
+    goalValue: "3 sets",
+    durationLabel: "Duration:",
+    durationValue: `${DEMO_SET_DURATION_SECONDS} seconds per set`,
+    totalTargetLabel: "Total target:",
+    totalTargetValue: formatDurationLabel(DEMO_TOTAL_PER_ASANA_SECONDS, "en"),
+    progressLabel: "Progress",
+    setsFormat: (done, total) => `${done}/${total} sets`,
+    setsCompletedFormat: (done, total) => `${done}/${total} sets completed`,
+    practiceSummary: (done, total, timeStr) =>
+      `${done} / ${total} sets completed today · Total practice time: ${timeStr}`,
+    practiceSummaryDone: (total, timeStr) =>
+      `All ${total} sets completed! Total practice time: ${timeStr}.`,
+    practiceSummaryEmpty: "Complete 3 sets of each pose to finish today's guided session.",
+    monitorLiveNote: "Live posture assessment active",
+    monitorPendingNote: "Live Warrior I posture assessment active",
+    badgeLocked: "Locked",
+    badgeCompleted: "Completed",
+    badgeInProgress: "In Progress",
+    badgeReady: "Start Practice",
+    btnStartPractice: "Start Practice",
+    btnLocked: "Locked",
+    btnPracticeAgain: "Practice Again",
+    btnResumeSet: (n) => `Resume Set ${n}`,
+    btnContinuePractice: (n, total) => `Continue Practice (Set ${n}/${total})`,
+    completionHeading: "Congratulations! You completed today's yoga practice.",
+    summaryWarrior1Label: "Warrior I",
+    summaryTotalTimeLabel: "Total Practice Time",
+    summaryStatusLabel: "Status",
+    summaryStatusDone: "Completed",
+    btnStartNewPractice: "Start New Practice",
+    setupTitle: "Full-Body Setup",
+    setupDistanceHtml:
+      `Step <strong>${CAMERA_SETUP_CONFIG.distanceHint}</strong>. ${CAMERA_SETUP_CONFIG.deviceNote}`,
+    setupVisibleHtml:
+      "Keep your <strong>head, shoulders, hips, knees, ankles, and feet</strong> fully visible.",
+    setupHeightText: "Place your device at chest or waist height in a well-lit space.",
+    poseInstructionsTitle: "How to Perform Tadasana",
+    poseSteps: [
+      "Stand straight.",
+      "Keep both feet on the floor.",
+      "Keep your knees straight but relaxed.",
+      "Keep your hips balanced.",
+      "Keep your shoulders level.",
+      "Keep your head straight.",
+      "Relax your arms beside your body.",
+      "Breathe slowly.",
+      "Hold the pose for 20–30 seconds."
+    ],
+    bodyDetectionLabel: "Body Detection:",
+    bodyWaiting: "Waiting for camera",
+    bodyWaitingShort: "Waiting",
+    bodyLoading: "Loading model...",
+    bodyUnavailable: "Camera unavailable",
+    bodyChecking: "Checking body...",
+    bodyFull: "Full body detected",
+    bodyPartial: "Full body not visible",
+    bodyNone: "No body detected",
+    bodyDefaultMsg: "Start the camera and step back until your full body is visible from head to feet.",
+    bodyLoadingMsg: "Preparing pose detection. Please wait a moment.",
+    bodyUnavailableMsg: "Allow camera permission and click Start to try again.",
+    bodyCheckingMsg: "Step back until your head, shoulders, hips, knees, ankles, and feet fit in the frame.",
+    bodyFullMsg: "Great! Your entire body is clearly visible from head to feet.",
+    bodyPartialMsg: (missing, tip) => `Cannot clearly see your ${missing}.${tip}`,
+    tipStepBack: " Step farther back from the camera.",
+    tipTiltDown: " Step back or tilt the camera slightly down.",
+    tipTiltUp: " Step back or tilt the camera slightly up.",
+    tipClearView: " Make sure nothing blocks your view.",
+    regions: {
+      head: "Head",
+      shoulders: "Shoulders",
+      hips: "Hips",
+      knees: "Knees",
+      ankles: "Ankles",
+      feet: "Feet"
+    },
+    statusNotStarted: "Camera is not started.",
+    statusLoadingModel: "Loading pose detection model...",
+    statusRequestingCam: "Requesting webcam permission...",
+    statusCamActive: "Camera active. Stand where your full body is visible.",
+    statusBodyDetected: "Body detected! Pose tracking is working.",
+    statusPartialBody: "Partial body detected. Adjust your position.",
+    statusNoBody: "No body detected. Move into the camera frame.",
+    sessionLabel: "Session",
+    btnReset: "Reset",
+    btnVoiceOn: "Voice: On",
+    btnVoiceOff: "Voice: Off",
+    btnVoiceUnavailable: "Voice: Unavailable",
+    btnExitTrainer: "Exit Trainer Mode",
+    btnStartCam: "Start Camera & Pose Tracking",
+    btnTrackingActive: "Tracking Active",
+    btnStartTrainer: "Start Trainer Mode",
+    placeholderTitle: "Full-body camera preview",
+    placeholderSubtitle: "Frame your head to feet inside the view",
+    voiceNoteOn: "Voice coaching is on (speaks once per posture change, stays silent while unchanged).",
+    voiceNoteOff: "Voice coaching is muted. Turn it on to hear posture cues.",
+    voiceNoteUnsupported: "Voice feedback is not supported in this browser.",
+    voiceFallbackTaMissing: "",
+    lastSpokenPrefix: "Last spoken:",
+    voiceEnabledSpeak: "Voice feedback enabled.",
+    cameraReadySpeak: "Camera active.",
+    trainerEnteredSpeak: "Trainer mode started.",
+    assessmentTitleTadasana: "Tadasana Assessment",
+    assessmentTitleWarrior1: "Warrior I Assessment",
+    scoreLabel: "Posture Score",
+    scoreNote: "Approximate prototype score — not a medical or professional yoga assessment.",
+    coachingLabel: "Live Feedback",
+    badgeCorrect: "Correct Posture",
+    badgeIncorrect: "Incorrect Posture",
+    badgeChecking: "Checking posture...",
+    badgePaused: "Paused",
+    badgeCompleted: "Completed",
+    badgeRulesPending: "Rules Pending",
+    alsoDetected: (list) => `Also detected: ${list.join(", ")}.`,
+    criteriaNames: {
+      head: "Head",
+      shoulders: "Shoulders",
+      hips: "Hips",
+      sideways: "Torso (Sideways)",
+      forward: "Torso (Forward)",
+      knees: "Knees",
+      heels: "Heels"
+    },
+    secondaryNames: {
+      forward: "forward lean",
+      sideways: "side lean",
+      shoulders: "uneven shoulders",
+      hips: "uneven hips",
+      knees: "bent knees",
+      heels: "lifted heels",
+      head: "tilted head"
+    },
+    pills: {
+      tilted: "Tilted",
+      straight: "Straight",
+      uneven: "Uneven",
+      level: "Level",
+      leaning: "Leaning",
+      upright: "Upright",
+      bent: "Bent",
+      lifted: "Lifted",
+      flat: "Flat"
+    },
+    detailWaiting: "Waiting",
+    detailChecking: "Checking...",
+    detailHeadChecking: "Checking head...",
+    detailForwardUnavail: "3D estimate unavailable",
+    detailHeelsUnclear: "Feet unclear — checking",
+    detailHeelsRaised: "Heels raised",
+    detailHeelsFlat: "On the floor",
+    detailTilt: (deg) => `${deg}° tilt`,
+    detailSideLean: (deg) => `${deg}° side lean`,
+    detailForwardEst: (deg) => `${deg}° forward est.`,
+    posture: {
+      forward: "Your posture is incorrect. Stand straight.",
+      sideways: "You are leaning to one side. Balance your body.",
+      shoulders: "Your shoulders are uneven. Keep them level.",
+      hips: "Your hips are uneven. Balance your hips.",
+      knees: "Your knees are bent. Straighten them gently.",
+      heels: "Your heels are lifted. Keep them on the floor.",
+      head: "Your head is tilted. Look straight ahead.",
+      fullBodyMissing: "I cannot see your full body. Move back a little.",
+      checking: "Checking posture...",
+      correct: "Correct! Your Tadasana posture looks good. Keep holding the pose."
+    },
+    hudSetOf: (setNum, total) => `Set ${setNum} of ${total}`,
+    hudCompletedSetOf: (total) => `Completed (${total} of ${total})`,
+    hudMonitorActive: "Monitoring Active",
+    hudMonitorPaused: "Monitoring Paused",
+    hudMonitorPending: "Warrior I Monitoring",
+    hudMonitorReady: "Getting Ready",
+    hudMonitorRest: "5-second rest",
+    hudTimerSet: "Set Timer",
+    hudTimerRest: "5-second rest",
+    hudTimerReady: "Ready",
+    hudTimerPaused: "Paused",
+    hudTimerDone: "Done",
+    btnPause: "Pause",
+    btnResume: "Resume",
+    btnStartWarrior1: "Start Warrior I",
+    btnExitPractice: "Exit Practice",
+    hudMsgActiveTadasana: "Hold Tadasana steadily while posture monitoring runs.",
+    hudMsgActiveWarrior1: "Hold Warrior I steadily while posture monitoring runs.",
+    hudMsgGetIntoPose: (asanaId, setNum) =>
+      setNum === 3
+        ? "Get ready for Set 3"
+        : asanaId === "warrior1"
+          ? "Get into Warrior I position"
+          : "Get into Tadasana position",
+    hudMsgCheckingPose: "Checking your posture...",
+    hudMsgPositionConfirmed: "Perfect! Position confirmed.",
+    hudMsgRest: () => "5-second rest — take a break and relax.",
+    hudMsgRestPanel: () => "5-second rest — relax! Posture corrections are paused.",
+    hudMsgPaused: "Paused. Press Resume to continue your countdown and readiness progress.",
+    hudMsgPausedExitTrainer: "Set paused when exiting Trainer Mode.",
+    hudMsgTadasanaCompleted: "Tadasana completed",
+    hudMsgAsanaComplete: (name) => `${name} completed`,
+    hudMsgSetCompleteStop: "Excellent! You have completed all 3 sets.",
+    hudMsgPausedMonitoring: "Paused. Resume to continue posture monitoring.",
+    warrior1PendingMsg: "Get into Warrior I position",
+    warrior1InstructionsTitle: "How to Perform Warrior I (Virabhadrasana I)",
+    warrior1FigureCaption: "Reference Pose: Warrior I",
+    warrior1LimitNote: "Note: A single 2D webcam cannot accurately measure hip rotation, heel pressure, or 3D depth.",
+    warrior1Steps: [
+      "Stand straight with your feet together.",
+      "Step one foot backward to create a comfortable wide stance.",
+      "Turn your back foot slightly outward.",
+      "Keep your front foot pointing forward.",
+      "Bend your front knee while keeping it aligned over your ankle.",
+      "Keep your back leg straight and your back heel grounded as comfortably as possible.",
+      "Turn your hips and torso toward the front as comfortably as your flexibility allows.",
+      "Raise both arms above your head.",
+      "Keep your shoulders relaxed and torso upright.",
+      "Look forward or slightly upward without straining your neck.",
+      "Hold the position and breathe naturally."
+    ],
+    warrior1CriteriaNames: {
+      stance: "Wide Stance",
+      frontKnee: "Front Knee Bend",
+      kneeOverAnkle: "Knee Over Ankle",
+      backLeg: "Back Leg Extension",
+      arms: "Arms Overhead",
+      torso: "Upright Torso",
+      headShoulders: "Head & Shoulders"
+    },
+    warrior1DiagTitle: "Warrior I Readiness Check",
+    diagLabels: {
+      fullBody: "Full body visible:",
+      frontKnee: "Front knee:",
+      arms: "Arms overhead:",
+      backLeg: "Back leg:",
+      torso: "Torso:",
+      overall: "Overall posture:",
+      stability: "Stability progress:"
+    },
+    diagValues: {
+      yes: "Yes",
+      no: "No",
+      correct: "Correct",
+      adjust: "Needs adjustment",
+      checking: "Checking"
+    },
+    warrior1Cues: {
+      checking: "Checking your posture...",
+      fullBodyMissing: "Move back so your full body is visible.",
+      stance: "Step your feet wider apart for Warrior I.",
+      frontKnee: "Bend your front knee a little more.",
+      kneeOverAnkle: "Keep your front knee aligned with your ankle.",
+      backLeg: "Straighten your back leg gently.",
+      arms: "Raise both arms overhead.",
+      torso: "Keep your upper body upright.",
+      headShoulders: "Keep your shoulders level and look straight ahead.",
+      correct: "Perfect! Your Warrior I posture looks good."
+    },
+    set1DoneSpeak: () => "Great job! Set 1 completed. Let's get ready for Set 2.",
+    set2DoneRestSpeak: () => "Excellent! Set 2 completed. Take a 5-second break and relax.",
+    gettingReadySpeak: (asanaId, setNum) =>
+      setNum === 3
+        ? "Get ready for Set 3."
+        : asanaId === "warrior1"
+          ? "Get into Warrior I position."
+          : "Get into Tadasana position.",
+    setStartSpeak: (setNum) =>
+      setNum === 3
+        ? "Let's start Set 3."
+        : `Perfect! Position confirmed. Starting Set ${setNum}.`,
+    tadasanaToWarriorSpeak: "Tadasana completed! Excellent work. Now let's move to Warrior I (Virabhadrasana I).",
+    warrior1CompleteSpeak: "Excellent! You have successfully completed Warrior I (Virabhadrasana I). Congratulations! Today's yoga practice is complete.",
+    allSetsCompleteSpeak: "Congratulations! You completed today's yoga practice.",
+    asanaDoneSpeak: () => "Excellent! Tadasana completed. Let's move to Warrior I.",
+    footer: "AI-powered posture feedback prototype"
+  },
+  ta: {
+    langTag: "ta-IN",
+    tagline: "உங்கள் தனிப்பட்ட AI யோகா பயிற்சியாளர்",
+    languageLabel: "மொழி",
+    todaysPractice: "இன்றைய பயிற்சி",
+    resetProgress: "முன்னேற்றத்தை மீட்டமை",
+    asana1Order: "ஆசனம் 1",
+    asana2Order: "ஆசனம் 2",
+    tadasanaName: "தடாசனம்",
+    tadasanaTitle: "தடாசனம் – மலை நிலை",
+    tadasanaSubtitle: "மலை நிலை (Mountain Pose)",
+    warrior1Name: "வீரபத்ராசனம் I (Warrior I)",
+    warrior1Title: "வீரபத்ராசனம் I – Warrior I",
+    warrior1Subtitle: "3 தடாசன செட்களை முடித்த பின் திறக்கும்",
+    goalLabel: "இலக்கு:",
+    goalValue: "3 செட்கள்",
+    durationLabel: "நேரம்:",
+    durationValue: `ஒரு செட்டிற்கு ${DEMO_SET_DURATION_SECONDS} விநாடிகள்`,
+    totalTargetLabel: "மொத்த இலக்கு:",
+    totalTargetValue: formatDurationLabel(DEMO_TOTAL_PER_ASANA_SECONDS, "ta"),
+    progressLabel: "முன்னேற்றம்",
+    setsFormat: (done, total) => `${done}/${total} செட்கள்`,
+    setsCompletedFormat: (done, total) => `${done}/${total} செட்கள் முடிந்தன`,
+    practiceSummary: (done, total, timeStr) =>
+      `இன்று ${done} / ${total} செட்கள் முடிந்தன · மொத்த பயிற்சி நேரம்: ${timeStr}`,
+    practiceSummaryDone: (total, timeStr) =>
+      `அனைத்து ${total} செட்களும் முடிந்தன! மொத்த பயிற்சி நேரம்: ${timeStr}.`,
+    practiceSummaryEmpty: "இன்றைய பயிற்சியை முடிக்க ஒவ்வொரு ஆசனத்திலும் 3 செட்களை செய்யவும்.",
+    monitorLiveNote: "நேரடி உடல் நிலை கண்காணிப்பு இயக்கத்தில் உள்ளது",
+    monitorPendingNote: "நேரடி வீரபத்ராசனம் I கண்காணிப்பு இயக்கத்தில் உள்ளது",
+    badgeLocked: "பூட்டப்பட்டுள்ளது",
+    badgeCompleted: "முடிந்தது",
+    badgeInProgress: "நடக்கிறது",
+    badgeReady: "பயிற்சியை தொடங்கு",
+    btnStartPractice: "பயிற்சியை தொடங்கு",
+    btnLocked: "பூட்டப்பட்டுள்ளது",
+    btnPracticeAgain: "மீண்டும் பயிற்சி செய்",
+    btnResumeSet: (n) => `செட் ${n} தொடர்`,
+    btnContinuePractice: (n, total) => `பயிற்சியை தொடர் (செட் ${n}/${total})`,
+    completionHeading: "வாழ்த்துக்கள்! இன்றைய யோகா பயிற்சியை நீங்கள் வெற்றிகரமாக முடித்துவிட்டீர்கள்.",
+    summaryWarrior1Label: "வீரபத்ராசனம் I",
+    summaryTotalTimeLabel: "மொத்த பயிற்சி நேரம்",
+    summaryStatusLabel: "நிலை",
+    summaryStatusDone: "முடிந்தது",
+    btnStartNewPractice: "புதிய பயிற்சியை தொடங்கு",
+    setupTitle: "முழு உடல் அமைப்பு",
+    setupDistanceHtml:
+      "உங்கள் முழு உடலும் திரையில் தெரியும் அளவுக்கு <strong>பின்னால் நகரவும்</strong> (சரியான தூரம் உங்கள் சாதனம் மற்றும் கேமரா லென்ஸை பொறுத்தது).",
+    setupVisibleHtml:
+      "உங்கள் <strong>தலை, தோள்கள், இடுப்பு, முழங்கால்கள், கணுக்கால் மற்றும் பாதங்கள்</strong> முழுமையாக தெரிய வேண்டும்.",
+    setupHeightText: "நல்ல வெளிச்சம் உள்ள இடத்தில் சாதனத்தை மார்பு அல்லது இடுப்பு உயரத்தில் வைக்கவும்.",
+    poseInstructionsTitle: "தடாசனம் செய்யும் முறை",
+    poseSteps: [
+      "நேராக நிற்கவும்.",
+      "இரண்டு பாதங்களையும் தரையில் வைக்கவும்.",
+      "முழங்கால்களை நேராக, ஆனால் தளர்வாக வைக்கவும்.",
+      "இடுப்பை சமநிலையில் வைக்கவும்.",
+      "தோள்களை ஒரே மட்டத்தில் வைக்கவும்.",
+      "தலையை நேராக வைக்கவும்.",
+      "கைகளை உடலின் பக்கங்களில் தளர்வாக விடவும்.",
+      "மெதுவாக மூச்சு விடவும்.",
+      "20–30 விநாடிகள் இந்த நிலையில் இருக்கவும்."
+    ],
+    bodyDetectionLabel: "உடல் கண்டறிதல்:",
+    bodyWaiting: "கேமராவுக்காக காத்திருக்கிறது",
+    bodyWaitingShort: "காத்திருக்கிறது",
+    bodyLoading: "மாடல் ஏற்றப்படுகிறது...",
+    bodyUnavailable: "கேமரா கிடைக்கவில்லை",
+    bodyChecking: "உடல் சரிபார்க்கப்படுகிறது...",
+    bodyFull: "முழு உடல் தெரிகிறது",
+    bodyPartial: "முழு உடல் தெரியவில்லை",
+    bodyNone: "உடல் தெரியவில்லை",
+    bodyDefaultMsg: "கேமராவை இயக்கி, தலை முதல் பாதம் வரை தெரியும் வரை பின்னால் நகரவும்.",
+    bodyLoadingMsg: "உடல் நிலை கண்டறிதல் தயாராகிறது. சிறிது காத்திருக்கவும்.",
+    bodyUnavailableMsg: "கேமரா அனுமதி வழங்கி மீண்டும் Start பொத்தானை அழுத்தவும்.",
+    bodyCheckingMsg: "தலை, தோள்கள், இடுப்பு, முழங்கால்கள், கணுக்கால், பாதங்கள் தெரியும் வரை பின்னால் நகரவும்.",
+    bodyFullMsg: "நன்று! தலை முதல் பாதம் வரை உங்கள் முழு உடலும் தெளிவாக தெரிகிறது.",
+    bodyPartialMsg: (missing, tip) => `உங்கள் ${missing} தெளிவாக தெரியவில்லை.${tip}`,
+    tipStepBack: " கேமராவிலிருந்து இன்னும் பின்னால் நகரவும்.",
+    tipTiltDown: " பின்னால் நகரவும் அல்லது கேமராவை சற்று கீழே சாய்க்கவும்.",
+    tipTiltUp: " பின்னால் நகரவும் அல்லது கேமராவை சற்று மேலே சாய்க்கவும்.",
+    tipClearView: " உங்கள் உடலை எதுவும் மறைக்காமல் பார்க்கவும்.",
+    regions: {
+      head: "தலை",
+      shoulders: "தோள்கள்",
+      hips: "இடுப்பு",
+      knees: "முழங்கால்கள்",
+      ankles: "கணுக்கால்",
+      feet: "பாதங்கள்"
+    },
+    statusNotStarted: "கேமரா தொடங்கப்படவில்லை.",
+    statusLoadingModel: "உடல் நிலை கண்டறிதல் மாடல் ஏற்றப்படுகிறது...",
+    statusRequestingCam: "கேமரா அனுமதி கேட்கப்படுகிறது...",
+    statusCamActive: "கேமரா இயங்குகிறது. உங்கள் முழு உடலும் தெரியும் இடத்தில் நிற்கவும்.",
+    statusBodyDetected: "உடல் கண்டறியப்பட்டது! கண்காணிப்பு இயங்குகிறது.",
+    statusPartialBody: "உடலின் ஒரு பகுதி மட்டுமே தெரிகிறது. நிலையை மாற்றவும்.",
+    statusNoBody: "உடல் தெரியவில்லை. கேமரா முன்னால் நிற்கவும்.",
+    sessionLabel: "நேரம்",
+    btnReset: "மீட்டமை",
+    btnVoiceOn: "குரல்: இயக்கு",
+    btnVoiceOff: "குரல்: நிறுத்து",
+    btnVoiceUnavailable: "குரல்: கிடைக்கவில்லை",
+    btnExitTrainer: "பயிற்சி திரையை மூடு",
+    btnStartCam: "கேமரா மற்றும் கண்காணிப்பை தொடங்கு",
+    btnTrackingActive: "கண்காணிப்பு இயங்குகிறது",
+    btnStartTrainer: "முழு திரை பயிற்சி",
+    placeholderTitle: "முழு உடல் கேமரா முன்னோட்டம்",
+    placeholderSubtitle: "தலை முதல் பாதம் வரை திரையில் தெரியும்படி நிற்கவும்",
+    voiceNoteOn: "குரல் வழிகாட்டல் இயக்கத்தில் உள்ளது (நிலை மாறும்போது ஒருமுறை மட்டும் பேசும்).",
+    voiceNoteOff: "குரல் வழிகாட்டல் நிறுத்தப்பட்டுள்ளது. கேட்க மீண்டும் இயக்கவும்.",
+    voiceNoteUnsupported: "இந்த உலாவியில் குரல் வழிகாட்டல் ஆதரிக்கப்படவில்லை.",
+    voiceFallbackTaMissing: "குறிப்பு: இந்த சாதனத்தில் தமிழ் குரல் இல்லை; அருகிலுள்ள கிடைக்கும் குரல் பயன்படுத்தப்படுகிறது. திரை வழிகாட்டுதல் தமிழில் இருக்கும்.",
+    lastSpokenPrefix: "கடைசியாக கூறியது:",
+    voiceEnabledSpeak: "குரல் வழிகாட்டல் இயக்கப்பட்டது.",
+    cameraReadySpeak: "கேமரா இயங்குகிறது.",
+    trainerEnteredSpeak: "பயிற்சி முறை தொடங்கப்பட்டது.",
+    assessmentTitleTadasana: "தடாசன மதிப்பீடு",
+    assessmentTitleWarrior1: "வீரபத்ராசனம் I மதிப்பீடு",
+    scoreLabel: "உடல் நிலை மதிப்பெண்",
+    scoreNote: "இது தோராயமான முன்மாதிரி மதிப்பெண் மட்டுமே — மருத்துவ அல்லது தொழில்முறை யோகா மதிப்பீடு அல்ல.",
+    coachingLabel: "நேரடி வழிகாட்டல்",
+    badgeCorrect: "சரியான நிலை",
+    badgeIncorrect: "தவறான நிலை",
+    badgeChecking: "உடல் நிலை சரிபார்க்கப்படுகிறது...",
+    badgePaused: "நிறுத்தப்பட்டது",
+    badgeCompleted: "முடிந்தது",
+    badgeRulesPending: "விதிகள் நிலுவையில்",
+    alsoDetected: (list) => `மேலும் கண்டறியப்பட்டது: ${list.join(", ")}.`,
+    criteriaNames: {
+      head: "தலை",
+      shoulders: "தோள்கள்",
+      hips: "இடுப்பு",
+      sideways: "உடல் (பக்கவாட்டு)",
+      forward: "உடல் (முன்னோக்கி)",
+      knees: "முழங்கால்கள்",
+      heels: "குதிகால்கள்"
+    },
+    secondaryNames: {
+      forward: "முன்னோக்கி சாய்வு",
+      sideways: "பக்கவாட்டு சாய்வு",
+      shoulders: "சமமில்லாத தோள்கள்",
+      hips: "சமமில்லாத இடுப்பு",
+      knees: "வளைந்த முழங்கால்கள்",
+      heels: "உயர்ந்த குதிகால்கள்",
+      head: "சாய்ந்த தலை"
+    },
+    pills: {
+      tilted: "சாய்ந்துள்ளது",
+      straight: "நேராக",
+      uneven: "சமமில்லை",
+      level: "சமம்",
+      leaning: "சாய்வு",
+      upright: "நேர்",
+      bent: "வளைந்துள்ளது",
+      lifted: "உயர்ந்துள்ளது",
+      flat: "தரையில்"
+    },
+    detailWaiting: "காத்திருக்கிறது",
+    detailChecking: "சரிபார்க்கிறது...",
+    detailHeadChecking: "தலை சரிபார்க்கப்படுகிறது...",
+    detailForwardUnavail: "3D மதிப்பீடு கிடைக்கவில்லை",
+    detailHeelsUnclear: "பாதம் தெளிவாக இல்லை",
+    detailHeelsRaised: "குதிகால்கள் உயர்ந்துள்ளன",
+    detailHeelsFlat: "தரையில் உள்ளன",
+    detailTilt: (deg) => `${deg}° சாய்வு`,
+    detailSideLean: (deg) => `${deg}° பக்க சாய்வு`,
+    detailForwardEst: (deg) => `${deg}° முன் சாய்வு`,
+    posture: {
+      forward: "உங்கள் உடல் நிலை சரியில்லை. நேராக நிற்கவும்.",
+      sideways: "நீங்கள் ஒரு பக்கம் சாய்கிறீர்கள். உடலை சமநிலையில் வைக்கவும்.",
+      shoulders: "உங்கள் தோள்கள் ஒரே மட்டத்தில் இல்லை. சமமாக வைக்கவும்.",
+      hips: "உங்கள் இடுப்பு சமநிலையில் இல்லை. சமமாக வைக்கவும்.",
+      knees: "உங்கள் முழங்கால்கள் வளைந்துள்ளன. மெதுவாக நேராக்கவும்.",
+      heels: "உங்கள் குதிகால்கள் உயர்ந்துள்ளன. தரையில் வைக்கவும்.",
+      head: "உங்கள் தலை சாய்ந்துள்ளது. நேராகப் பார்க்கவும்.",
+      fullBodyMissing: "உங்கள் முழு உடலையும் பார்க்க முடியவில்லை. சற்று பின்னால் நகரவும்.",
+      checking: "உடல் நிலை சரிபார்க்கப்படுகிறது...",
+      correct: "சரி! உங்கள் தடாசன நிலை நன்றாக உள்ளது. இந்த நிலையிலேயே தொடரவும்."
+    },
+    hudSetOf: (setNum, total) => `செட் ${setNum} / ${total}`,
+    hudCompletedSetOf: (total) => `முடிந்தது (${total} / ${total})`,
+    hudMonitorActive: "கண்காணிப்பு இயங்குகிறது",
+    hudMonitorPaused: "கண்காணிப்பு நிறுத்தம்",
+    hudMonitorPending: "வீரபத்ராசனம் I கண்காணிப்பு",
+    hudMonitorReady: "தயாராகவும்",
+    hudMonitorRest: "5 விநாடி ஓய்வு",
+    hudTimerSet: "செட் நேரம்",
+    hudTimerRest: "5 விநாடி ஓய்வு",
+    hudTimerReady: "தயார்",
+    hudTimerPaused: "நிறுத்தம்",
+    hudTimerDone: "முடிந்தது",
+    btnPause: "நிறுத்து",
+    btnResume: "தொடர்",
+    btnStartWarrior1: "வீரபத்ராசனம் I தொடங்கு",
+    btnExitPractice: "பயிற்சியை மூடு",
+    hudMsgActiveTadasana: "கண்காணிப்பு நடக்கும் போது தடாசனத்தில் நிலையாக நிற்கவும்.",
+    hudMsgActiveWarrior1: "கண்காணிப்பு நடக்கும் போது வீரபத்ராசனத்தில் நிலையாக நிற்கவும்.",
+    hudMsgGetIntoPose: (asanaId, setNum) =>
+      setNum === 3
+        ? "செட் 3-க்கு தயாராகுங்கள்"
+        : asanaId === "warrior1"
+          ? "வீரபத்ராசனம் I நிலைக்கு வாருங்கள்"
+          : "தடாசன நிலைக்கு வாருங்கள்",
+    hudMsgCheckingPose: "உங்கள் உடல் நிலை சரிபார்க்கப்படுகிறது...",
+    hudMsgPositionConfirmed: "சிறப்பு! நிலை உறுதி செய்யப்பட்டது.",
+    hudMsgRest: () => "5 விநாடி ஓய்வு — தளர்வாக இருங்கள்.",
+    hudMsgRestPanel: () => "5 விநாடி ஓய்வு — தளர்வாக இருங்கள்! உடல் நிலை திருத்தங்கள் நிறுத்தப்பட்டுள்ளன.",
+    hudMsgPaused: "நிறுத்தப்பட்டது. தொடர 'தொடர்' பொத்தானை அழுத்தவும்.",
+    hudMsgPausedExitTrainer: "பயிற்சி திரையை மூடியதால் செட் நிறுத்தப்பட்டது.",
+    hudMsgTadasanaCompleted: "தடாசனம் முடிந்தது",
+    hudMsgAsanaComplete: (name) => `${name} முடிந்தது`,
+    hudMsgSetCompleteStop: "மிகச்சிறப்பு! நீங்கள் அனைத்து 3 செட்களையும் முடித்துவிட்டீர்கள்.",
+    hudMsgPausedMonitoring: "நிறுத்தப்பட்டது. கண்காணிப்பை தொடர 'தொடர்' பொத்தானை அழுத்தவும்.",
+    warrior1PendingMsg: "வீரபத்ராசனம் I நிலைக்கு வாருங்கள்",
+    warrior1InstructionsTitle: "வீரபத்ராசனம் I (Warrior I) செய்யும் முறை",
+    warrior1FigureCaption: "மாதிரி நிலை: வீரபத்ராசனம் I",
+    warrior1LimitNote: "குறிப்பு: ஒரு 2D வெப்கேம் மூலம் இடுப்பு சுழற்சி, குதிகால் அழுத்தம் அல்லது 3D ஆழத்தை துல்லியமாக அளக்க முடியாது.",
+    warrior1Steps: [
+      "இரண்டு பாதங்களையும் சேர்த்து நேராக நிற்கவும்.",
+      "ஒரு பாதத்தை பின்னால் வைத்து வசதியான அகலமான நிலையில் நிற்கவும்.",
+      "பின் பாதத்தை சற்று வெளிப்புறமாக திருப்பவும்.",
+      "முன் பாதத்தை நேராக முன்னோக்கி வைக்கவும்.",
+      "முன் முழங்காலை மடக்கி, கணுக்காலுக்கு நேராக மேலே வைக்கவும்.",
+      "பின் காலை நேராக வைத்து, பின் குதிகாலை வசதியாக தரையில் வைக்கவும்.",
+      "உங்கள் நெகிழ்வுத்தன்மைக்கேற்ப இடுப்பையும் உடலையும் முன்னோக்கி திருப்பவும்.",
+      "இரண்டு கைகளையும் தலைக்கு மேலே உயர்த்தவும்.",
+      "தோள்களை தளர்வாகவும் உடலை நேராகவும் வைக்கவும்.",
+      "கழுத்தை அழுத்தாமல் நேராக அல்லது சற்று மேலே பார்க்கவும்.",
+      "இந்த நிலையில் நின்று இயல்பாக மூச்சு விடவும்."
+    ],
+    warrior1CriteriaNames: {
+      stance: "அகலமான நிலை",
+      frontKnee: "முன் முழங்கால் மடிப்பு",
+      kneeOverAnkle: "முழங்கால்–கணுக்கால் நேர்",
+      backLeg: "பின் கால் நேர்நிலை",
+      arms: "கைகள் மேலே",
+      torso: "நேரான உடல்",
+      headShoulders: "தலை & தோள்கள்"
+    },
+    warrior1DiagTitle: "வீரபத்ராசனம் I தயார்நிலை சரிபார்ப்பு",
+    diagLabels: {
+      fullBody: "முழு உடல் தெரிகிறதா:",
+      frontKnee: "முன் முழங்கால்:",
+      arms: "கைகள் மேலே:",
+      backLeg: "பின் கால்:",
+      torso: "உடல்:",
+      overall: "மொத்த நிலை:",
+      stability: "நிலைத்தன்மை:"
+    },
+    diagValues: {
+      yes: "ஆம்",
+      no: "இல்லை",
+      correct: "சரி",
+      adjust: "மாற்றம் தேவை",
+      checking: "சரிபார்க்கிறது"
+    },
+    warrior1Cues: {
+      checking: "உங்கள் உடல் நிலை சரிபார்க்கப்படுகிறது...",
+      fullBodyMissing: "உங்கள் முழு உடலும் தெரியும்படி பின்னால் நகரவும்.",
+      stance: "வீரபத்ராசனம் I-க்காக பாதங்களை அகலமாக வைக்கவும்.",
+      frontKnee: "முன் முழங்காலை இன்னும் சற்று மடக்கவும்.",
+      kneeOverAnkle: "முன் முழங்காலை கணுக்காலுக்கு நேராக வைக்கவும்.",
+      backLeg: "பின் காலை மெதுவாக நேராக்கவும்.",
+      arms: "இரண்டு கைகளையும் தலைக்கு மேலே உயர்த்தவும்.",
+      torso: "மேல் உடலை நேராக வைக்கவும்.",
+      headShoulders: "தோள்களை சமமாக வைத்து நேராகப் பார்க்கவும்.",
+      correct: "சிறப்பு! உங்கள் வீரபத்ராசனம் I நிலை நன்றாக உள்ளது."
+    },
+    set1DoneSpeak: () => "நல்ல முயற்சி! முதல் செட் முடிந்தது. இரண்டாவது செட்டுக்குத் தயாராகுங்கள்.",
+    set2DoneRestSpeak: () => "மிகச்சிறப்பு! இரண்டாவது செட் முடிந்தது. 5 விநாடிகள் ஓய்வு எடுத்துக்கொள்ளுங்கள்.",
+    gettingReadySpeak: (asanaId, setNum) =>
+      setNum === 3
+        ? "மூன்றாவது செட்டுக்குத் தயாராகுங்கள்."
+        : asanaId === "warrior1"
+          ? "வீரபத்ராசனம் ஒன்று நிலைக்கு வாருங்கள்."
+          : "தடாசன நிலைக்கு வாருங்கள்.",
+    setStartSpeak: (setNum) =>
+      setNum === 3
+        ? "மூன்றாவது செட்டை தொடங்குவோம்."
+        : `சிறப்பு! நிலை உறுதி செய்யப்பட்டது. செட் ${setNum} தொடங்குகிறது.`,
+    tadasanaToWarriorSpeak: "தாடாசனம் முடிந்தது! அருமையாகச் செய்தீர்கள். இப்போது வீரபத்ராசனத்திற்குச் செல்லலாம்.",
+    warrior1CompleteSpeak: "அருமை! நீங்கள் வீரபத்ராசனத்தை வெற்றிகரமாக முடித்துவிட்டீர்கள். வாழ்த்துகள்! இன்றைய யோகா பயிற்சி நிறைவடைந்தது.",
+    allSetsCompleteSpeak: "வாழ்த்துக்கள்! இன்றைய யோகா பயிற்சியை நீங்கள் வெற்றிகரமாக முடித்துவிட்டீர்கள்.",
+    asanaDoneSpeak: () => "மிகச்சிறப்பு! தடாசனம் முடிந்தது. இப்போது வீரபத்ராசனம் ஒன்றுக்குச் செல்வோம்.",
+    footer: "AI உதவியுடன் உடல் நிலை வழிகாட்டும் முன்மாதிரி"
+  }
+};
+
+let currentLanguage = "en";
+let lastBodyVisibilitySnapshot = {
+  state: "idle",
+  missingLabels: [],
+  tipKey: null,
+  regions: null
+};
+let lastEvaluationSnapshot = null;
+let lastStableFeedbackKey = "paused";
+let lastFullBodyVisible = false;
+let lastCorrectPoseDetected = false;
+
+function t() {
+  return I18N[currentLanguage] || I18N.en;
+}
+
+function getAsanaLocalizedName(asana) {
+  if (!asana) return "";
+  return asana.id === "tadasana" ? t().tadasanaName : t().warrior1Name;
+}
+
+function getAsanaLocalizedTitle(asana) {
+  if (!asana) return "";
+  return asana.id === "tadasana" ? t().tadasanaTitle : t().warrior1Title;
+}
+
+/*
+ * Selects the best available SpeechSynthesis voice for the requested language.
+ * Tamil: prefers ta-IN, then any ta-* voice, then falls back cleanly.
+ * English: prefers en-IN, then en-US, then any en-* voice.
+ */
+function selectVoiceForLanguage(voices, lang) {
+  if (!Array.isArray(voices) || voices.length === 0) {
+    return { voice: null, langTag: lang === "ta" ? "ta-IN" : "en-IN", isPreferred: false };
+  }
+
+  const normalize = (v) => String(v.lang || "").toLowerCase().replace("_", "-");
+
+  if (lang === "ta") {
+    const exact = voices.find((v) => normalize(v) === "ta-in");
+    if (exact) return { voice: exact, langTag: exact.lang, isPreferred: true };
+    const anyTa = voices.find((v) => normalize(v).startsWith("ta"));
+    if (anyTa) return { voice: anyTa, langTag: anyTa.lang, isPreferred: true };
+    const enIn = voices.find((v) => normalize(v) === "en-in");
+    const fallback = enIn || voices.find((v) => v.default) || voices[0];
+    return { voice: fallback || null, langTag: "ta-IN", isPreferred: false };
+  }
+
+  const enIn = voices.find((v) => normalize(v) === "en-in");
+  if (enIn) return { voice: enIn, langTag: enIn.lang, isPreferred: true };
+  const enUs = voices.find((v) => normalize(v) === "en-us");
+  if (enUs) return { voice: enUs, langTag: enUs.lang, isPreferred: true };
+  const anyEn = voices.find((v) => normalize(v).startsWith("en"));
+  if (anyEn) return { voice: anyEn, langTag: anyEn.lang, isPreferred: true };
+  const fallback = voices.find((v) => v.default) || voices[0];
+  return { voice: fallback || null, langTag: "en-US", isPreferred: false };
+}
+
+function getAvailableVoices() {
+  if (!voiceSupported || typeof window.speechSynthesis.getVoices !== "function") {
+    return [];
+  }
+  return window.speechSynthesis.getVoices() || [];
+}
+
+function loadSavedLanguage() {
+  try {
+    const saved = window.localStorage.getItem(PRACTICE_CONFIG.languageStorageKey);
+    if (saved === "en" || saved === "ta") {
+      currentLanguage = saved;
+    }
+  } catch (_) {}
+}
+
+function saveLanguage(lang) {
+  try {
+    window.localStorage.setItem(PRACTICE_CONFIG.languageStorageKey, lang);
+  } catch (_) {}
+}
+
+const practiceState = {
+  completedSets: {
+    tadasana: 0,
+    warrior1: 0
+  },
+  totalPracticeSeconds: 0,
+  sessionCompleted: false,
+
+  // Separate explicit states:
+  // "idle" | "active_set" | "rest" | "getting_ready" | "paused" | "completed"
+  phase: "idle",
+  pausedFromPhase: null,
+  activeAsanaId: null,
+  currentSetNumber: 1,
+
+  // Separate timer values & interval handles (never run simultaneously).
+  activeSetRemainingMs: PRACTICE_CONFIG.defaultSetDurationSeconds * 1000,
+  activeSetIntervalId: null,
+  activeSetLastTickMs: null,
+
+  restRemainingMs: PRACTICE_CONFIG.restAfterSet2Seconds * 1000,
+  restIntervalId: null,
+  restLastTickMs: null,
+
+  readyHoldMs: 0,
+  readyIntervalId: null,
+  readyLastTickMs: null,
+
+  transitionTimeoutId: null,
+  transitioningToWarrior1: false,
+  transitionAnnouncedForAsana: null,
+  warrior1CompleteAnnounced: false,
+  finalSpeechTimeoutId: null,
+
+  setElapsedAccountedMs: 0
+};
+
+const STATE_COLORS = {
+  pass: "#36e27b",
+  warn: "#f5b942",
+  attention: "#ef4444",
+  paused: "#36e27b"
+};
+
+const assessmentState = {
+  samples: [],
+  conditionFailing: {
+    forward: false,
+    sideways: false,
+    shoulders: false,
+    hips: false,
+    knees: false,
+    heels: false,
+    head: false
+  },
+  heelBaselineSamples: [],
+  heelBaselineRatio: null,
+  activeFeedbackKey: "paused",
+  activeFeedbackText: "Move into the camera frame to continue assessment.",
+  activeFeedbackLevel: "paused",
+  pendingFeedbackKey: null,
+  pendingSinceMs: 0,
+  lastCriterionStates: null
+};
+
+function syncCameraLayout() {
+  if (video.videoWidth > 0 && video.videoHeight > 0) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ratio = video.videoWidth / video.videoHeight;
+    cameraBox.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+    cameraBox.style.setProperty("--cam-ratio", ratio.toFixed(4));
+  }
+}
+
+function getCurrentAspectRatio() {
+  if (video.videoWidth > 0 && video.videoHeight > 0) {
+    return video.videoWidth / video.videoHeight;
+  }
+  return 4 / 3;
+}
+
+function isLandmarkVisibleAndInFrame(point, threshold = VISIBILITY_THRESHOLD) {
+  return Boolean(
+    point &&
+    (point.visibility ?? 0) > threshold &&
+    point.x >= 0 &&
+    point.x <= 1 &&
+    point.y >= 0 &&
+    point.y <= 1
+  );
+}
+
+function evaluateBodyVisibility(landmarks) {
+  const results = {};
+  const missingLabels = [];
+
+  for (const region of BODY_REGIONS) {
+    let visible = false;
+
+    if (region.mode === "any") {
+      visible = region.indices.some((idx) => isLandmarkVisibleAndInFrame(landmarks[idx]));
+    } else if (region.mode === "all") {
+      visible = region.indices.every((idx) => isLandmarkVisibleAndInFrame(landmarks[idx]));
+    } else if (region.mode === "pairs") {
+      visible = region.groups.every((group) =>
+        group.some((idx) => isLandmarkVisibleAndInFrame(landmarks[idx]))
+      );
+    }
+
+    results[region.key] = visible;
+    if (!visible) {
+      missingLabels.push(region.label);
+    }
+  }
+
+  return {
+    regions: results,
+    missingLabels,
+    isFullBody: missingLabels.length === 0
+  };
+}
+
+function formatList(items) {
+  if (items.length <= 1) return items[0] || "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+/* ---------- Reusable Geometry & Angle Helpers ---------- */
+
+function toIsotropicPoint(point, aspectRatio = 1) {
+  return {
+    x: point.x * aspectRatio,
+    y: point.y
+  };
+}
+
+function getMidpoint(a, b) {
+  return {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2
+  };
+}
+
+function getDistance(a, b, aspectRatio = 1) {
+  const pa = toIsotropicPoint(a, aspectRatio);
+  const pb = toIsotropicPoint(b, aspectRatio);
+  return Math.hypot(pa.x - pb.x, pa.y - pb.y);
+}
+
+/*
+ * Calculates the interior angle (0°–180°) at point B formed by segments BA and BC.
+ * Scales X by aspectRatio so non-square camera frames do not distort joint angles.
+ */
+function calculateAngle(pointA, pointB, pointC, aspectRatio = 1) {
+  const a = toIsotropicPoint(pointA, aspectRatio);
+  const b = toIsotropicPoint(pointB, aspectRatio);
+  const c = toIsotropicPoint(pointC, aspectRatio);
+
+  const abX = a.x - b.x;
+  const abY = a.y - b.y;
+  const cbX = c.x - b.x;
+  const cbY = c.y - b.y;
+
+  const magAB = Math.hypot(abX, abY);
+  const magCB = Math.hypot(cbX, cbY);
+  if (magAB === 0 || magCB === 0) return null;
+
+  const dot = abX * cbX + abY * cbY;
+  const cosine = Math.min(1, Math.max(-1, dot / (magAB * magCB)));
+  return (Math.acos(cosine) * 180) / Math.PI;
+}
+
+/*
+ * Measures how far a segment connecting two points tilts from horizontal (0°–90°).
+ */
+function calculateHorizontalTiltDeg(pointA, pointB, aspectRatio = 1) {
+  const a = toIsotropicPoint(pointA, aspectRatio);
+  const b = toIsotropicPoint(pointB, aspectRatio);
+  const dx = Math.abs(b.x - a.x);
+  const dy = Math.abs(b.y - a.y);
+  if (dx === 0 && dy === 0) return null;
+  return (Math.atan2(dy, dx) * 180) / Math.PI;
+}
+
+/*
+ * Measures how far a segment connecting two points leans from vertical (0°–90°).
+ */
+function calculateVerticalLeanDeg(topPoint, bottomPoint, aspectRatio = 1) {
+  const top = toIsotropicPoint(topPoint, aspectRatio);
+  const bottom = toIsotropicPoint(bottomPoint, aspectRatio);
+  const dx = Math.abs(top.x - bottom.x);
+  const dy = Math.abs(bottom.y - top.y);
+  if (dx === 0 && dy === 0) return null;
+  return (Math.atan2(dx, dy) * 180) / Math.PI;
+}
+
+/* ---------- Piecewise Linear Criterion Scoring ---------- */
+
+function scoreMaxThreshold(value, failValue, maxValue) {
+  if (value <= failValue) return 100;
+  if (value >= maxValue) return 0;
+  const t = (value - failValue) / (maxValue - failValue);
+  return Math.max(0, 80 - t * 80);
+}
+
+function scoreMinThreshold(value, failBelowValue, minValue) {
+  if (value >= failBelowValue) return 100;
+  if (value <= minValue) return 0;
+  const t = (failBelowValue - value) / (failBelowValue - minValue);
+  return Math.max(0, 80 - t * 80);
+}
+
+/* ---------- Independent Tadasana Condition Checks ---------- */
+/*
+ * NOTE: Hand, elbow, and wrist landmarks (indices 13–22) are NEVER read by any
+ * posture check below. Moving arms/hands cannot trigger heel, hip, knee, or head errors.
+ */
+
+function checkShoulders(landmarks, aspectRatio) {
+  const minVis = TADASANA_CONFIG.assessmentVisibility;
+  const leftShoulder = landmarks[11];
+  const rightShoulder = landmarks[12];
+  if (
+    !isLandmarkVisibleAndInFrame(leftShoulder, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightShoulder, minVis)
+  ) {
+    return null;
+  }
+  const width = getDistance(leftShoulder, rightShoulder, aspectRatio);
+  if (width < 0.04) return null;
+  return calculateHorizontalTiltDeg(leftShoulder, rightShoulder, aspectRatio);
+}
+
+function checkHips(landmarks, aspectRatio) {
+  const minVis = TADASANA_CONFIG.assessmentVisibility;
+  const leftShoulder = landmarks[11];
+  const rightShoulder = landmarks[12];
+  const leftHip = landmarks[23];
+  const rightHip = landmarks[24];
+  if (
+    !isLandmarkVisibleAndInFrame(leftShoulder, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightShoulder, minVis) ||
+    !isLandmarkVisibleAndInFrame(leftHip, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightHip, minVis)
+  ) {
+    return null;
+  }
+  const hipWidth = getDistance(leftHip, rightHip, aspectRatio);
+  if (hipWidth < 0.03) return null;
+  return calculateHorizontalTiltDeg(leftHip, rightHip, aspectRatio);
+}
+
+function checkSidewaysLean(landmarks, aspectRatio) {
+  const minVis = TADASANA_CONFIG.assessmentVisibility;
+  const leftShoulder = landmarks[11];
+  const rightShoulder = landmarks[12];
+  const leftHip = landmarks[23];
+  const rightHip = landmarks[24];
+  if (
+    !isLandmarkVisibleAndInFrame(leftShoulder, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightShoulder, minVis) ||
+    !isLandmarkVisibleAndInFrame(leftHip, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightHip, minVis)
+  ) {
+    return null;
+  }
+  const shoulderMid = getMidpoint(leftShoulder, rightShoulder);
+  const hipMid = getMidpoint(leftHip, rightHip);
+  return calculateVerticalLeanDeg(shoulderMid, hipMid, aspectRatio);
+}
+
+function checkForwardLean(worldLandmarks) {
+  if (!worldLandmarks || worldLandmarks.length < 25) return null;
+  const ls = worldLandmarks[11];
+  const rs = worldLandmarks[12];
+  const lh = worldLandmarks[23];
+  const rh = worldLandmarks[24];
+  const minVis = TADASANA_CONFIG.forwardVisibility;
+
+  if (
+    !ls || !rs || !lh || !rh ||
+    (ls.visibility ?? 0) < minVis ||
+    (rs.visibility ?? 0) < minVis ||
+    (lh.visibility ?? 0) < minVis ||
+    (rh.visibility ?? 0) < minVis
+  ) {
+    return null;
+  }
+
+  const shoulderMidY = (ls.y + rs.y) / 2;
+  const shoulderMidZ = (ls.z + rs.z) / 2;
+  const hipMidY = (lh.y + rh.y) / 2;
+  const hipMidZ = (lh.z + rh.z) / 2;
+
+  // MediaPipe worldLandmarks: +Y down, -Z toward camera.
+  // Forward lean makes shoulderMidZ more negative than hipMidZ.
+  const dy = hipMidY - shoulderMidY;
+  const forwardDz = hipMidZ - shoulderMidZ;
+  if (dy <= 0.05) return null;
+
+  return Math.max(0, (Math.atan2(forwardDz, dy) * 180) / Math.PI);
+}
+
+function checkKnees(landmarks, aspectRatio) {
+  const minVis = TADASANA_CONFIG.assessmentVisibility;
+  const leftHip = landmarks[23];
+  const leftKnee = landmarks[25];
+  const leftAnkle = landmarks[27];
+  const rightHip = landmarks[24];
+  const rightKnee = landmarks[26];
+  const rightAnkle = landmarks[28];
+
+  const leftOk =
+    isLandmarkVisibleAndInFrame(leftHip, minVis) &&
+    isLandmarkVisibleAndInFrame(leftKnee, minVis) &&
+    isLandmarkVisibleAndInFrame(leftAnkle, minVis);
+  const rightOk =
+    isLandmarkVisibleAndInFrame(rightHip, minVis) &&
+    isLandmarkVisibleAndInFrame(rightKnee, minVis) &&
+    isLandmarkVisibleAndInFrame(rightAnkle, minVis);
+
+  if (!leftOk || !rightOk) return null;
+
+  const leftDeg = calculateAngle(leftHip, leftKnee, leftAnkle, aspectRatio);
+  const rightDeg = calculateAngle(rightHip, rightKnee, rightAnkle, aspectRatio);
+  if (leftDeg === null || rightDeg === null) return null;
+
+  return { leftDeg, rightDeg };
+}
+
+/*
+ * Heel lift detection uses ONLY ankle (27, 28), heel (29, 30), and toe (31, 32) landmarks.
+ * Requires strict visibility on BOTH feet so front-camera noise or arm movement cannot
+ * trigger false "heels lifted" warnings.
+ */
+function checkHeels(landmarks, aspectRatio) {
+  const minVis = TADASANA_CONFIG.heelVisibility;
+  const leftAnkle = landmarks[27];
+  const leftHeel = landmarks[29];
+  const leftToe = landmarks[31];
+  const rightAnkle = landmarks[28];
+  const rightHeel = landmarks[30];
+  const rightToe = landmarks[32];
+
+  const bothFeetClear =
+    isLandmarkVisibleAndInFrame(leftAnkle, minVis) &&
+    isLandmarkVisibleAndInFrame(leftHeel, minVis) &&
+    isLandmarkVisibleAndInFrame(leftToe, minVis) &&
+    isLandmarkVisibleAndInFrame(rightAnkle, minVis) &&
+    isLandmarkVisibleAndInFrame(rightHeel, minVis) &&
+    isLandmarkVisibleAndInFrame(rightToe, minVis);
+
+  if (!bothFeetClear) return null;
+
+  const leftFootLen = getDistance(leftAnkle, leftToe, aspectRatio);
+  const rightFootLen = getDistance(rightAnkle, rightToe, aspectRatio);
+  if (leftFootLen < 0.015 || rightFootLen < 0.015) return null;
+
+  // Vertical rise of heel above toe normalized solely by ankle-to-toe length.
+  const leftLift = (leftToe.y - leftHeel.y) / leftFootLen;
+  const rightLift = (rightToe.y - rightHeel.y) / rightFootLen;
+
+  return {
+    leftLift,
+    rightLift,
+    avgLift: (leftLift + rightLift) / 2,
+    minLift: Math.min(leftLift, rightLift)
+  };
+}
+
+/*
+ * Head tilt uses ear landmarks (7, 8) and shoulder landmarks (11, 12).
+ * Measures both ear-line tilt and lateral offset of ear midpoint over shoulder midpoint.
+ */
+function checkHeadTilt(landmarks, aspectRatio) {
+  const minVis = TADASANA_CONFIG.assessmentVisibility;
+  const leftEar = landmarks[7];
+  const rightEar = landmarks[8];
+  const leftShoulder = landmarks[11];
+  const rightShoulder = landmarks[12];
+
+  if (
+    !isLandmarkVisibleAndInFrame(leftEar, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightEar, minVis) ||
+    !isLandmarkVisibleAndInFrame(leftShoulder, minVis) ||
+    !isLandmarkVisibleAndInFrame(rightShoulder, minVis)
+  ) {
+    return null;
+  }
+
+  const earTiltDeg = calculateHorizontalTiltDeg(leftEar, rightEar, aspectRatio);
+  const earMid = getMidpoint(leftEar, rightEar);
+  const shoulderMid = getMidpoint(leftShoulder, rightShoulder);
+  const neckLeanDeg = calculateVerticalLeanDeg(earMid, shoulderMid, aspectRatio);
+
+  if (earTiltDeg === null || neckLeanDeg === null) return null;
+
+  // Use the stronger signal between tilted ears and head leaned away from shoulder center.
+  return Math.max(earTiltDeg, neckLeanDeg * 0.85);
+}
+
+const POSTURE_CHECKS = {
+  shoulders: {
+    key: "shoulders",
+    landmarks: [11, 12],
+    message: POSTURE_MESSAGES.shoulders,
+    measure: (lm, ar) => checkShoulders(lm, ar)
+  },
+  hips: {
+    key: "hips",
+    landmarks: [11, 12, 23, 24],
+    message: POSTURE_MESSAGES.hips,
+    measure: (lm, ar) => checkHips(lm, ar)
+  },
+  sideways: {
+    key: "sideways",
+    landmarks: [11, 12, 23, 24],
+    message: POSTURE_MESSAGES.sideways,
+    measure: (lm, ar) => checkSidewaysLean(lm, ar)
+  },
+  forward: {
+    key: "forward",
+    landmarks: [11, 12, 23, 24],
+    message: POSTURE_MESSAGES.forward,
+    measure: (_lm, _ar, wlm) => checkForwardLean(wlm)
+  },
+  knees: {
+    key: "knees",
+    landmarks: [23, 24, 25, 26, 27, 28],
+    message: POSTURE_MESSAGES.knees,
+    measure: (lm, ar) => checkKnees(lm, ar)
+  },
+  heels: {
+    key: "heels",
+    landmarks: [27, 28, 29, 30, 31, 32],
+    message: POSTURE_MESSAGES.heels,
+    measure: (lm, ar) => checkHeels(lm, ar)
+  },
+  head: {
+    key: "head",
+    landmarks: [7, 8, 11, 12],
+    message: POSTURE_MESSAGES.head,
+    measure: (lm, ar) => checkHeadTilt(lm, ar)
+  }
+};
+
+function computeRawTadasanaMetrics(landmarks, aspectRatio = 1, worldLandmarks = null) {
+  if (!landmarks) return null;
+
+  const shoulderTiltDeg = POSTURE_CHECKS.shoulders.measure(landmarks, aspectRatio, worldLandmarks);
+  const hipTiltDeg = POSTURE_CHECKS.hips.measure(landmarks, aspectRatio, worldLandmarks);
+  const sidewaysLeanDeg = POSTURE_CHECKS.sideways.measure(landmarks, aspectRatio, worldLandmarks);
+  const forwardLeanDeg = POSTURE_CHECKS.forward.measure(landmarks, aspectRatio, worldLandmarks);
+  const knees = POSTURE_CHECKS.knees.measure(landmarks, aspectRatio, worldLandmarks);
+  const heels = POSTURE_CHECKS.heels.measure(landmarks, aspectRatio, worldLandmarks);
+  const headTiltDeg = POSTURE_CHECKS.head.measure(landmarks, aspectRatio, worldLandmarks);
+
+  // Require core 2D regions (shoulders, hips, sideways, knees) to produce an assessment.
+  if (
+    shoulderTiltDeg === null ||
+    hipTiltDeg === null ||
+    sidewaysLeanDeg === null ||
+    knees === null
+  ) {
+    return null;
+  }
+
+  return {
+    shoulderTiltDeg,
+    hipTiltDeg,
+    sidewaysLeanDeg,
+    forwardLeanDeg,
+    leftKneeAngleDeg: knees.leftDeg,
+    rightKneeAngleDeg: knees.rightDeg,
+    heelAvgLift: heels ? heels.avgLift : null,
+    heelMinLift: heels ? heels.minLift : null,
+    headTiltDeg
+  };
+}
+
+function updateHeelBaseline(avgLift) {
+  if (avgLift === null || !Number.isFinite(avgLift)) return;
+  if (assessmentState.heelBaselineSamples.length < TADASANA_CONFIG.heels.baselineFrames) {
+    // Only record realistic flat-foot values into the initial baseline.
+    if (avgLift < TADASANA_CONFIG.heels.failLiftRatio) {
+      assessmentState.heelBaselineSamples.push(avgLift);
+      if (assessmentState.heelBaselineSamples.length >= TADASANA_CONFIG.heels.baselineFrames) {
+        const sorted = [...assessmentState.heelBaselineSamples].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        assessmentState.heelBaselineRatio = sorted[mid];
+      }
+    }
+  }
+}
+
+function averageOptional(samples, key) {
+  let sum = 0;
+  let count = 0;
+  for (const s of samples) {
+    if (typeof s[key] === "number" && Number.isFinite(s[key])) {
+      sum += s[key];
+      count += 1;
+    }
+  }
+  return count > 0 ? sum / count : null;
+}
+
+function averageSamples(samples) {
+  return {
+    shoulderTiltDeg: averageOptional(samples, "shoulderTiltDeg"),
+    hipTiltDeg: averageOptional(samples, "hipTiltDeg"),
+    sidewaysLeanDeg: averageOptional(samples, "sidewaysLeanDeg"),
+    forwardLeanDeg: averageOptional(samples, "forwardLeanDeg"),
+    leftKneeAngleDeg: averageOptional(samples, "leftKneeAngleDeg"),
+    rightKneeAngleDeg: averageOptional(samples, "rightKneeAngleDeg"),
+    heelAvgLift: averageOptional(samples, "heelAvgLift"),
+    heelMinLift: averageOptional(samples, "heelMinLift"),
+    headTiltDeg: averageOptional(samples, "headTiltDeg")
+  };
+}
+
+function applyMaxHysteresis(prevFail, value, failThreshold, clearThreshold) {
+  if (prevFail) return value > clearThreshold;
+  return value > failThreshold;
+}
+
+function applyMinHysteresis(prevFail, value, failBelow, clearAbove) {
+  if (prevFail) return value < clearAbove;
+  return value < failBelow;
+}
+
+function evaluateMetrics(metrics, prevFailingMap = null, heelBaselineRatio = null) {
+  const cfg = TADASANA_CONFIG;
+  const w = cfg.weights;
+  const prev = prevFailingMap || {};
+
+  const shouldersFail = applyMaxHysteresis(
+    Boolean(prev.shoulders),
+    metrics.shoulderTiltDeg,
+    cfg.shoulders.failDeg,
+    cfg.shoulders.clearDeg
+  );
+
+  const hipsFail = applyMaxHysteresis(
+    Boolean(prev.hips),
+    metrics.hipTiltDeg,
+    cfg.hips.failDeg,
+    cfg.hips.clearDeg
+  );
+
+  const sidewaysFail = applyMaxHysteresis(
+    Boolean(prev.sideways),
+    metrics.sidewaysLeanDeg,
+    cfg.sideways.failDeg,
+    cfg.sideways.clearDeg
+  );
+
+  const worstKneeDeg = Math.min(metrics.leftKneeAngleDeg, metrics.rightKneeAngleDeg);
+  const kneesFail = applyMinHysteresis(
+    Boolean(prev.knees),
+    worstKneeDeg,
+    cfg.knees.failBelowDeg,
+    cfg.knees.clearAboveDeg
+  );
+
+  const headAvailable = metrics.headTiltDeg !== null;
+  const headFail =
+    headAvailable &&
+    applyMaxHysteresis(Boolean(prev.head), metrics.headTiltDeg, cfg.head.failTiltDeg, cfg.head.clearTiltDeg);
+
+  const forwardAvailable = metrics.forwardLeanDeg !== null;
+  const forwardFail =
+    forwardAvailable &&
+    applyMaxHysteresis(Boolean(prev.forward), metrics.forwardLeanDeg, cfg.forward.failDeg, cfg.forward.clearDeg);
+
+  const heelsAvailable = metrics.heelAvgLift !== null && metrics.heelMinLift !== null;
+  let heelsFail = false;
+  if (heelsAvailable) {
+    const absFail = applyMaxHysteresis(
+      Boolean(prev.heels),
+      metrics.heelMinLift,
+      cfg.heels.failLiftRatio,
+      cfg.heels.clearLiftRatio
+    );
+    let relFail = false;
+    if (heelBaselineRatio !== null) {
+      const rise = metrics.heelAvgLift - heelBaselineRatio;
+      const minRise = metrics.heelMinLift - heelBaselineRatio;
+      relFail = prev.heels
+        ? rise > cfg.heels.baselineRiseClear && minRise > cfg.heels.baselineRiseClear * 0.65
+        : rise > cfg.heels.baselineRiseFail && minRise > cfg.heels.baselineRiseFail * 0.65;
+    }
+    heelsFail = absFail || relFail;
+  }
+
+  const nextFailingMap = {
+    forward: forwardFail,
+    sideways: sidewaysFail,
+    shoulders: shouldersFail,
+    hips: hipsFail,
+    knees: kneesFail,
+    heels: heelsFail,
+    head: headFail
+  };
+
+  const shoulderScore = scoreMaxThreshold(metrics.shoulderTiltDeg, cfg.shoulders.failDeg, cfg.shoulders.maxDeg);
+  const hipScore = scoreMaxThreshold(metrics.hipTiltDeg, cfg.hips.failDeg, cfg.hips.maxDeg);
+  const sidewaysScore = scoreMaxThreshold(metrics.sidewaysLeanDeg, cfg.sideways.failDeg, cfg.sideways.maxDeg);
+  const kneeScore =
+    (scoreMinThreshold(metrics.leftKneeAngleDeg, cfg.knees.failBelowDeg, cfg.knees.minDeg) +
+      scoreMinThreshold(metrics.rightKneeAngleDeg, cfg.knees.failBelowDeg, cfg.knees.minDeg)) / 2;
+  const headScore = headAvailable
+    ? scoreMaxThreshold(metrics.headTiltDeg, cfg.head.failTiltDeg, cfg.head.maxTiltDeg)
+    : null;
+  const forwardScore = forwardAvailable
+    ? scoreMaxThreshold(metrics.forwardLeanDeg, cfg.forward.failDeg, cfg.forward.maxDeg)
+    : null;
+  const heelsScore = heelsAvailable
+    ? heelsFail
+      ? 35
+      : 100
+    : null;
+
+  const weightedEntries = [
+    [shoulderScore, w.shoulders],
+    [hipScore, w.hips],
+    [sidewaysScore, w.sideways],
+    [kneeScore, w.knees]
+  ];
+  if (headScore !== null) weightedEntries.push([headScore, w.head]);
+  if (forwardScore !== null) weightedEntries.push([forwardScore, w.forward]);
+  if (heelsScore !== null) weightedEntries.push([heelsScore, w.heels]);
+
+  let weightedSum = 0;
+  let activeWeight = 0;
+  for (const [score, weight] of weightedEntries) {
+    weightedSum += score * weight;
+    activeWeight += weight;
+  }
+
+  let totalScore = activeWeight > 0 ? Math.round(weightedSum / activeWeight) : 0;
+
+  const anyIncorrect = Object.values(nextFailingMap).some(Boolean);
+  if (anyIncorrect && totalScore > 79) {
+    totalScore = 79;
+  }
+
+  const allCoreEvaluated = headAvailable;
+  const overallStatus = anyIncorrect ? "attention" : allCoreEvaluated ? "pass" : "paused";
+
+  const criteria = {
+    head: {
+      key: "head",
+      status: !headAvailable ? "paused" : headFail ? "attention" : "pass",
+      score: headScore ?? 100,
+      detail: !headAvailable ? "Checking head..." : `${metrics.headTiltDeg.toFixed(1)}° tilt`,
+      pill: !headAvailable ? "—" : headFail ? "Tilted" : "Straight",
+      feedback: POSTURE_CHECKS.head.message
+    },
+    shoulders: {
+      key: "shoulders",
+      status: shouldersFail ? "attention" : "pass",
+      score: shoulderScore,
+      detail: `${metrics.shoulderTiltDeg.toFixed(1)}° tilt`,
+      pill: shouldersFail ? "Uneven" : "Level",
+      feedback: POSTURE_CHECKS.shoulders.message
+    },
+    hips: {
+      key: "hips",
+      status: hipsFail ? "attention" : "pass",
+      score: hipScore,
+      detail: `${metrics.hipTiltDeg.toFixed(1)}° tilt`,
+      pill: hipsFail ? "Uneven" : "Level",
+      feedback: POSTURE_CHECKS.hips.message
+    },
+    sideways: {
+      key: "sideways",
+      status: sidewaysFail ? "attention" : "pass",
+      score: sidewaysScore,
+      detail: `${metrics.sidewaysLeanDeg.toFixed(1)}° side lean`,
+      pill: sidewaysFail ? "Leaning" : "Upright",
+      feedback: POSTURE_CHECKS.sideways.message
+    },
+    forward: {
+      key: "forward",
+      status: !forwardAvailable ? "paused" : forwardFail ? "attention" : "pass",
+      score: forwardScore ?? 100,
+      detail: !forwardAvailable ? "3D estimate unavailable" : `${metrics.forwardLeanDeg.toFixed(1)}° forward est.`,
+      pill: !forwardAvailable ? "—" : forwardFail ? "Leaning" : "Upright",
+      feedback: POSTURE_CHECKS.forward.message
+    },
+    knees: {
+      key: "knees",
+      status: kneesFail ? "attention" : "pass",
+      score: kneeScore,
+      detail: `L ${Math.round(metrics.leftKneeAngleDeg)}° · R ${Math.round(metrics.rightKneeAngleDeg)}°`,
+      pill: kneesFail ? "Bent" : "Straight",
+      feedback: POSTURE_CHECKS.knees.message
+    },
+    heels: {
+      key: "heels",
+      status: !heelsAvailable ? "paused" : heelsFail ? "attention" : "pass",
+      score: heelsScore ?? 100,
+      detail: !heelsAvailable
+        ? "Feet unclear — checking"
+        : heelsFail
+          ? "Heels raised"
+          : "On the floor",
+      pill: !heelsAvailable ? "—" : heelsFail ? "Lifted" : "Flat",
+      feedback: POSTURE_CHECKS.heels.message
+    }
+  };
+
+  const primary = pickPrimaryFeedback(criteria, allCoreEvaluated);
+
+  return {
+    totalScore,
+    overallStatus,
+    criteria,
+    failingMap: nextFailingMap,
+    primaryCandidate: primary.candidate,
+    secondaryLabels: primary.secondaryLabels
+  };
+}
+
+function pickPrimaryFeedback(criteria, allCoreEvaluated = true) {
+  const failing = CONDITION_PRIORITY
+    .map((key) => criteria[key])
+    .filter((item) => item && item.status === "attention");
+
+  if (failing.length > 0) {
+    const top = failing[0];
+    const secondaryNames = {
+      forward: "forward lean",
+      sideways: "side lean",
+      shoulders: "uneven shoulders",
+      hips: "uneven hips",
+      knees: "bent knees",
+      heels: "lifted heels",
+      head: "tilted head"
+    };
+    return {
+      candidate: {
+        key: `${top.key}_incorrect`,
+        level: "attention",
+        text: top.feedback
+      },
+      secondaryLabels: failing.slice(1).map((item) => secondaryNames[item.key])
+    };
+  }
+
+  if (!allCoreEvaluated) {
+    return {
+      candidate: {
+        key: "checking",
+        level: "paused",
+        text: POSTURE_MESSAGES.checking
+      },
+      secondaryLabels: []
+    };
+  }
+
+  return {
+    candidate: {
+      key: "all_good",
+      level: "pass",
+      text: POSTURE_MESSAGES.correct
+    },
+    secondaryLabels: []
+  };
+}
+
+function resolveStableFeedback(candidate, nowMs) {
+  if (candidate.key === assessmentState.activeFeedbackKey) {
+    assessmentState.pendingFeedbackKey = null;
+    assessmentState.activeFeedbackText = candidate.text;
+    assessmentState.activeFeedbackLevel = candidate.level;
+    return {
+      text: assessmentState.activeFeedbackText,
+      level: assessmentState.activeFeedbackLevel
+    };
+  }
+
+  if (assessmentState.activeFeedbackKey === "paused") {
+    assessmentState.activeFeedbackKey = candidate.key;
+    assessmentState.activeFeedbackText = candidate.text;
+    assessmentState.activeFeedbackLevel = candidate.level;
+    assessmentState.pendingFeedbackKey = null;
+    return {
+      text: assessmentState.activeFeedbackText,
+      level: assessmentState.activeFeedbackLevel
+    };
+  }
+
+  if (assessmentState.pendingFeedbackKey !== candidate.key) {
+    assessmentState.pendingFeedbackKey = candidate.key;
+    assessmentState.pendingSinceMs = nowMs;
+  } else if (nowMs - assessmentState.pendingSinceMs >= TADASANA_CONFIG.feedbackHoldMs) {
+    assessmentState.activeFeedbackKey = candidate.key;
+    assessmentState.activeFeedbackText = candidate.text;
+    assessmentState.activeFeedbackLevel = candidate.level;
+    assessmentState.pendingFeedbackKey = null;
+  }
+
+  return {
+    text: assessmentState.activeFeedbackText,
+    level: assessmentState.activeFeedbackLevel
+  };
+}
+
+function resetAssessment(message = "Move into the camera frame to continue assessment.") {
+  assessmentState.samples = [];
+  assessmentState.conditionFailing = {
+    forward: false,
+    sideways: false,
+    shoulders: false,
+    hips: false,
+    knees: false,
+    heels: false,
+    head: false
+  };
+  assessmentState.activeFeedbackKey = "paused";
+  assessmentState.activeFeedbackText = message;
+  assessmentState.activeFeedbackLevel = "paused";
+  assessmentState.pendingFeedbackKey = null;
+  assessmentState.pendingSinceMs = 0;
+  assessmentState.lastCriterionStates = null;
+
+  renderPausedAssessmentUI(message);
+}
+
+function formatSessionTime(totalMs) {
+  const totalSeconds = Math.max(0, Math.floor(totalMs / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function getElapsedSessionMs(nowMs = Date.now()) {
+  if (sessionState.startedAtMs === null) {
+    return sessionState.accumulatedMs;
+  }
+  return sessionState.accumulatedMs + Math.max(0, nowMs - sessionState.startedAtMs);
+}
+
+function renderSessionTimer() {
+  if (sessionTimerEl) {
+    sessionTimerEl.textContent = formatSessionTime(getElapsedSessionMs());
+  }
+}
+
+function startSessionTimer() {
+  if (sessionState.startedAtMs !== null) return;
+  sessionState.startedAtMs = Date.now();
+  renderSessionTimer();
+  if (sessionState.timerIntervalId === null) {
+    sessionState.timerIntervalId = window.setInterval(renderSessionTimer, 250);
+  }
+}
+
+function resetSessionTimer() {
+  sessionState.accumulatedMs = 0;
+  sessionState.startedAtMs = isTrackingActive || sessionState.isTrainerMode ? Date.now() : null;
+  renderSessionTimer();
+}
+
+/*
+ * State-based voice decision:
+ * - Speaks ONCE when the posture state changes to a new key.
+ * - Stays SILENT while the same state continues (no timer-based repetition!).
+ * - Never interrupts an utterance currently playing.
+ */
+function shouldSpeakMessage(state, key, text, nowMs, config = VOICE_CONFIG) {
+  if (!state.enabled || !text) {
+    return { speak: false, reason: "disabled" };
+  }
+
+  // Never announce "checking" state aloud.
+  if (key === "checking") {
+    return { speak: false, reason: "checking_silent" };
+  }
+
+  // Do not interrupt active speech (auto-expire if a browser drops onend).
+  if (state.isSpeaking) {
+    if (nowMs - state.speakingStartedAt < config.speakingTimeoutMs) {
+      return { speak: false, reason: "currently_speaking" };
+    }
+    state.isSpeaking = false;
+  }
+
+  // State-based suppression: stay silent while the same posture state persists.
+  if (key === state.lastAnnouncedStateKey) {
+    return { speak: false, reason: "same_state" };
+  }
+
+  // Anti-flap safety gap between rapid state transitions.
+  if (nowMs - state.lastTransitionSpokenAt < config.minTransitionGapMs) {
+    return { speak: false, reason: "transition_gap" };
+  }
+
+  return { speak: true, reason: "state_changed" };
+}
+
+function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
+  const { force = false, isInfo = false, onDone = null } = options;
+  if (!voiceSupported || !voiceState.enabled || !text) return false;
+
+  const synth = window.speechSynthesis;
+  if (synth.paused) {
+    try {
+      synth.resume();
+    } catch (_) {
+      // Ignore resume errors on restricted browsers.
+    }
+  }
+
+  if (!force) {
+    if (synth.speaking) return false;
+    if (!isInfo) {
+      const decision = shouldSpeakMessage(voiceState, key, text, nowMs, VOICE_CONFIG);
+      if (!decision.speak) return false;
+    }
+  }
+
+  try {
+    const utterance = new SpeechSynthesisUtterance(text);
+    const chosen = selectVoiceForLanguage(getAvailableVoices(), currentLanguage);
+    if (chosen.voice) {
+      utterance.voice = chosen.voice;
+    }
+    utterance.lang = chosen.langTag;
+    utterance.rate = VOICE_CONFIG.rate;
+    utterance.pitch = VOICE_CONFIG.pitch;
+    utterance.volume = VOICE_CONFIG.volume;
+
+    let doneCalled = false;
+    const finishUtterance = () => {
+      voiceState.isSpeaking = false;
+      if (onDone && !doneCalled) {
+        doneCalled = true;
+        onDone();
+      }
+    };
+
+    utterance.onstart = () => {
+      voiceState.isSpeaking = true;
+      voiceState.speakingStartedAt = Date.now();
+    };
+    utterance.onend = finishUtterance;
+    utterance.onerror = finishUtterance;
+
+    if (force && synth.speaking) {
+      synth.cancel();
+    }
+
+    voiceState.isSpeaking = true;
+    voiceState.speakingStartedAt = nowMs;
+    if (!isInfo) {
+      voiceState.lastTransitionSpokenAt = nowMs;
+      voiceState.lastAnnouncedStateKey = key;
+    }
+    voiceState.lastSpokenText = text;
+    if (lastSpokenNote) {
+      lastSpokenNote.textContent = `${t().lastSpokenPrefix} "${text}"`;
+    }
+
+    synth.speak(utterance);
+    return true;
+  } catch (err) {
+    voiceState.isSpeaking = false;
+    console.warn("Speech synthesis failed:", err);
+    return false;
+  }
+}
+
+/*
+ * Speaks a critical transition announcement completely before invoking onAfter().
+ * Prevents duplicates, handles browser speech errors/dropped onend events via a safe
+ * fallback timeout, and still pauses briefly when voice is muted/unavailable.
+ */
+function clearTransitionTimeout() {
+  if (practiceState.transitionTimeoutId !== null) {
+    window.clearTimeout(practiceState.transitionTimeoutId);
+    practiceState.transitionTimeoutId = null;
+  }
+  if (practiceState.finalSpeechTimeoutId !== null) {
+    window.clearTimeout(practiceState.finalSpeechTimeoutId);
+    practiceState.finalSpeechTimeoutId = null;
+  }
+}
+
+function speakThenTransition(key, text, onAfter) {
+  clearTransitionTimeout();
+  let transitioned = false;
+
+  const proceed = () => {
+    if (transitioned) return;
+    transitioned = true;
+    clearTransitionTimeout();
+    if (typeof onAfter === "function") onAfter();
+  };
+
+  if (!voiceSupported || !voiceState.enabled || !text) {
+    practiceState.transitionTimeoutId = window.setTimeout(proceed, 2000);
+    return;
+  }
+
+  // Estimate a generous fallback window (5s–9s) in case the browser drops utterance.onend.
+  const estimatedMs = Math.min(9000, Math.max(5000, text.length * 105));
+  practiceState.transitionTimeoutId = window.setTimeout(proceed, estimatedMs);
+
+  const started = speakFeedback(key, text, Date.now(), {
+    force: true,
+    isInfo: true,
+    onDone: () => {
+      clearTransitionTimeout();
+      // Small breath after speech finishes before switching instruction screen.
+      practiceState.transitionTimeoutId = window.setTimeout(proceed, 200);
+    }
+  });
+
+  if (!started) {
+    clearTransitionTimeout();
+    practiceState.transitionTimeoutId = window.setTimeout(proceed, 2000);
+  }
+}
+
+function updateVoiceUI() {
+  if (!voiceToggleButton || !voiceStatusNote) return;
+  const strings = t();
+
+  if (!voiceSupported) {
+    voiceToggleButton.disabled = true;
+    voiceToggleButton.setAttribute("aria-pressed", "false");
+    voiceToggleButton.textContent = strings.btnVoiceUnavailable;
+    voiceStatusNote.textContent = strings.voiceNoteUnsupported;
+    if (voiceFallbackNote) voiceFallbackNote.hidden = true;
+    return;
+  }
+
+  voiceToggleButton.disabled = false;
+  voiceToggleButton.setAttribute("aria-pressed", String(voiceState.enabled));
+  voiceToggleButton.textContent = voiceState.enabled ? strings.btnVoiceOn : strings.btnVoiceOff;
+  voiceStatusNote.textContent = voiceState.enabled ? strings.voiceNoteOn : strings.voiceNoteOff;
+
+  if (voiceFallbackNote) {
+    const voices = getAvailableVoices();
+    const chosen = selectVoiceForLanguage(voices, currentLanguage);
+    const showTaNotice =
+      currentLanguage === "ta" &&
+      voiceState.enabled &&
+      voices.length > 0 &&
+      !chosen.isPreferred;
+    voiceFallbackNote.hidden = !showTaNotice;
+    voiceFallbackNote.textContent = showTaNotice ? strings.voiceFallbackTaMissing : "";
+  }
+
+  if (lastSpokenNote) {
+    lastSpokenNote.textContent = voiceState.lastSpokenText
+      ? `${strings.lastSpokenPrefix} "${voiceState.lastSpokenText}"`
+      : `${strings.lastSpokenPrefix} —`;
+  }
+}
+
+function toggleVoiceFeedback() {
+  if (!voiceSupported) return;
+  voiceState.enabled = !voiceState.enabled;
+  if (!voiceState.enabled) {
+    window.speechSynthesis.cancel();
+    voiceState.isSpeaking = false;
+  } else {
+    voiceState.lastAnnouncedStateKey = null;
+    speakFeedback("voice_enabled", t().voiceEnabledSpeak, Date.now(), { force: true, isInfo: true });
+  }
+  updateVoiceUI();
+}
+
+function enterTrainerMode() {
+  sessionState.isTrainerMode = true;
+  document.body.classList.add("trainer-mode-active");
+  startSessionTimer();
+
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {
+      // Fallback CSS full-viewport mode remains active even if fullscreen is blocked.
+    });
+  }
+
+  // Re-sync camera container sizing for the enlarged Trainer Mode layout.
+  requestAnimationFrame(syncCameraLayout);
+
+  if (!isTrackingActive && !isStarting) {
+    startApp();
+  } else {
+    speakFeedback(
+      "trainer_entered",
+      "Trainer mode started.",
+      Date.now(),
+      { isInfo: true }
+    );
+  }
+}
+
+function exitTrainerMode(fromFullscreenEvent = false) {
+  if (!sessionState.isTrainerMode) return;
+  sessionState.isTrainerMode = false;
+  document.body.classList.remove("trainer-mode-active");
+
+  if (!fromFullscreenEvent && document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+
+  // Safely pause an active/resting/getting-ready guided session when leaving Trainer Mode.
+  if (
+    practiceState.phase === "active_set" ||
+    practiceState.phase === "rest" ||
+    practiceState.phase === "getting_ready"
+  ) {
+    pauseGuidedSet(t().hudMsgPausedExitTrainer);
+  }
+
+  requestAnimationFrame(syncCameraLayout);
+}
+
+/* ---------- Milestone 4: Practice Helpers, Persistence & Set Manager ---------- */
+
+function getAsanaById(id) {
+  return PRACTICE_CONFIG.asanas.find((a) => a.id === id) || null;
+}
+
+function isAsanaUnlocked(asanaId) {
+  if (asanaId === "tadasana") return true;
+  if (asanaId === "warrior1") {
+    const tadasana = getAsanaById("tadasana");
+    return practiceState.completedSets.tadasana >= tadasana.totalSets;
+  }
+  return false;
+}
+
+/*
+ * Dedicated Warrior I (Virabhadrasana I) posture assessment.
+ * Completely separate from Tadasana rules.
+ * Evaluates each criterion independently using per-landmark visibility so a single
+ * clipped wrist (above the top edge) or turned head NEVER causes a permanent "checking" lock!
+ * Symmetric across left/right leading legs and mirrored webcam feeds.
+ */
+function evaluateWarrior1Posture(landmarks, aspectRatio = 1) {
+  const emptyCriteria = {
+    stance: { status: "paused", detail: "Checking..." },
+    frontKnee: { status: "paused", detail: "Checking..." },
+    kneeOverAnkle: { status: "paused", detail: "Checking..." },
+    backLeg: { status: "paused", detail: "Checking..." },
+    arms: { status: "paused", detail: "Checking..." },
+    torso: { status: "paused", detail: "Checking..." },
+    headShoulders: { status: "paused", detail: "Checking..." }
+  };
+
+  if (!landmarks) {
+    return { status: "checking", cueKey: "checking", criteria: emptyCriteria };
+  }
+
+  const minVis = WARRIOR1_CONFIG.visibility;
+  const isVis = (pt) => Boolean(pt && (pt.visibility ?? 0) >= minVis);
+  const inFrame = (pt) => isLandmarkVisibleAndInFrame(pt, minVis);
+
+  const ls = landmarks[11];
+  const rs = landmarks[12];
+  const le = landmarks[13];
+  const re = landmarks[14];
+  const lw = landmarks[15];
+  const rw = landmarks[16];
+  const lh = landmarks[23];
+  const rh = landmarks[24];
+  const lk = landmarks[25];
+  const rk = landmarks[26];
+  const la = landmarks[27];
+  const ra = landmarks[28];
+
+  // Require only shoulders, hips, knees, and ankles for core assessment.
+  // Wrists may graze/exit the top edge of a laptop webcam while raised overhead!
+  const coreReady =
+    inFrame(ls) && inFrame(rs) &&
+    inFrame(lh) && inFrame(rh) &&
+    inFrame(lk) && inFrame(rk) &&
+    inFrame(la) && inFrame(ra);
+
+  if (!coreReady) {
+    return { status: "checking", cueKey: "checking", criteria: emptyCriteria };
+  }
+
+  const shoulderWidth = getDistance(ls, rs, aspectRatio);
+  if (shoulderWidth < 0.04) {
+    return { status: "checking", cueKey: "checking", criteria: emptyCriteria };
+  }
+
+  // 1. Knees & Lunge Detection (fully symmetric for left or right leading leg!)
+  const leftKneeDeg = calculateAngle(lh, lk, la, aspectRatio);
+  const rightKneeDeg = calculateAngle(rh, rk, ra, aspectRatio);
+  if (leftKneeDeg === null || rightKneeDeg === null) {
+    return { status: "checking", cueKey: "checking", criteria: emptyCriteria };
+  }
+
+  const leftIsFront = leftKneeDeg <= rightKneeDeg;
+  const frontKneeDeg = leftIsFront ? leftKneeDeg : rightKneeDeg;
+  const backKneeDeg = leftIsFront ? rightKneeDeg : leftKneeDeg;
+  const frontKneePt = leftIsFront ? lk : rk;
+  const frontAnklePt = leftIsFront ? la : ra;
+
+  const frontKneePass = frontKneeDeg <= WARRIOR1_CONFIG.frontKneeMaxDeg;
+  const backLegPass = backKneeDeg >= WARRIOR1_CONFIG.backKneeMinDeg;
+
+  // 2. Wide stance (accepts wide 2D spacing OR clear front/back lunge angle asymmetry)
+  const ankleWidth = getDistance(la, ra, aspectRatio);
+  const stanceRatio = ankleWidth / shoulderWidth;
+  const kneeAngleDiff = backKneeDeg - frontKneeDeg;
+  const stancePass =
+    stanceRatio >= WARRIOR1_CONFIG.minStanceRatio ||
+    kneeAngleDiff >= WARRIOR1_CONFIG.minKneeAngleDiffDeg;
+
+  // 3. Front knee approximate alignment over ankle (advisory check with diagonal tolerance)
+  const kneeAnkleOffsetRatio =
+    (Math.abs(frontKneePt.x - frontAnklePt.x) * aspectRatio) / shoulderWidth;
+  const kneeOverAnklePass = kneeAnkleOffsetRatio <= WARRIOR1_CONFIG.maxKneeAnkleOffset;
+
+  // 4. Both arms raised overhead (supports wrists slightly above top frame edge!)
+  let armsStatus = "paused";
+  let armsPass = false;
+  const checkOneArmRaised = (shoulder, elbow, wrist) => {
+    const wristInView = isVis(wrist);
+    const elbowInView = isVis(elbow);
+    if (wristInView && wrist.y < shoulder.y - WARRIOR1_CONFIG.armRaiseMarginY) {
+      if (elbowInView) {
+        const elbowDeg = calculateAngle(shoulder, elbow, wrist, aspectRatio);
+        return elbowDeg === null || elbowDeg >= WARRIOR1_CONFIG.minElbowDeg;
+      }
+      return true;
+    }
+    // Fallback: wrists clipped near/above top of webcam frame while elbows clearly raised up!
+    if (elbowInView && elbow.y < shoulder.y - WARRIOR1_CONFIG.elbowRaiseMarginY && (!wristInView || wrist.y <= 0.05)) {
+      return true;
+    }
+    if (!wristInView && !elbowInView) {
+      return null; // Unreliable — checking
+    }
+    return false;
+  };
+
+  const leftArmRaised = checkOneArmRaised(ls, le, lw);
+  const rightArmRaised = checkOneArmRaised(rs, re, rw);
+  if (leftArmRaised === null || rightArmRaised === null) {
+    armsStatus = "paused";
+    armsPass = false;
+  } else if (leftArmRaised && rightArmRaised) {
+    armsStatus = "pass";
+    armsPass = true;
+  } else {
+    armsStatus = "attention";
+    armsPass = false;
+  }
+
+  // 5. Upright torso
+  const torsoLeanDeg = calculateVerticalLeanDeg(
+    getMidpoint(ls, rs),
+    getMidpoint(lh, rh),
+    aspectRatio
+  );
+  const torsoPass =
+    torsoLeanDeg !== null && torsoLeanDeg <= WARRIOR1_CONFIG.maxTorsoSideLeanDeg;
+
+  // 6. Head & shoulder alignment (non-blocking if ears are occluded/looking up)
+  const shoulderTiltDeg = calculateHorizontalTiltDeg(ls, rs, aspectRatio);
+  const shouldersOk =
+    shoulderTiltDeg !== null && shoulderTiltDeg <= WARRIOR1_CONFIG.maxShoulderTiltDeg;
+
+  const leftEar = landmarks[7];
+  const rightEar = landmarks[8];
+  const earsVisible = isVis(leftEar) && isVis(rightEar);
+  const headTiltDeg = earsVisible
+    ? calculateHorizontalTiltDeg(leftEar, rightEar, aspectRatio)
+    : null;
+  const headOk = !earsVisible || headTiltDeg === null || headTiltDeg <= WARRIOR1_CONFIG.maxHeadTiltDeg;
+  const headShouldersPass = shouldersOk && headOk;
+
+  const criteria = {
+    stance: {
+      status: stancePass ? "pass" : "attention",
+      detail: `${stanceRatio.toFixed(2)}× width`
+    },
+    frontKnee: {
+      status: frontKneePass ? "pass" : "attention",
+      detail: `${Math.round(frontKneeDeg)}°`
+    },
+    kneeOverAnkle: {
+      status: kneeOverAnklePass ? "pass" : "attention",
+      detail: kneeOverAnklePass ? "Aligned" : "Shifted"
+    },
+    backLeg: {
+      status: backLegPass ? "pass" : "attention",
+      detail: `${Math.round(backKneeDeg)}°`
+    },
+    arms: {
+      status: armsStatus,
+      detail: armsStatus === "pass" ? "Raised" : armsStatus === "paused" ? "Checking..." : "Raise arms"
+    },
+    torso: {
+      status: torsoPass ? "pass" : "attention",
+      detail: torsoLeanDeg !== null ? `${torsoLeanDeg.toFixed(1)}° lean` : "Checking..."
+    },
+    headShoulders: {
+      status: headShouldersPass ? "pass" : "attention",
+      detail: headShouldersPass ? "Aligned" : "Level head/shoulders"
+    }
+  };
+
+  // Core required checks for starting the 30-second countdown (prevents Tadasana from ever passing!):
+  let cueKey = "correct";
+  let overallStatus = "pass";
+
+  if (armsStatus === "paused") {
+    cueKey = "checking";
+    overallStatus = "checking";
+  } else if (!armsPass) {
+    cueKey = "arms";
+    overallStatus = "incorrect";
+  } else if (!stancePass) {
+    cueKey = "stance";
+    overallStatus = "incorrect";
+  } else if (!frontKneePass) {
+    cueKey = "frontKnee";
+    overallStatus = "incorrect";
+  } else if (!backLegPass) {
+    cueKey = "backLeg";
+    overallStatus = "incorrect";
+  } else if (!torsoPass) {
+    cueKey = "torso";
+    overallStatus = "incorrect";
+  } else if (!kneeOverAnklePass) {
+    cueKey = "kneeOverAnkle";
+    overallStatus = "incorrect";
+  } else if (!shouldersOk) {
+    cueKey = "headShoulders";
+    overallStatus = "incorrect";
+  }
+
+  return {
+    status: overallStatus,
+    cueKey,
+    criteria,
+    stanceRatio,
+    frontKneeDeg,
+    backKneeDeg,
+    torsoLeanDeg
+  };
+}
+
+function updateWarrior1DiagnosticsUI(w1Result = null) {
+  if (!w1DiagnosticsPanel) return;
+
+  const activeAsana = practiceState.activeAsanaId ? getAsanaById(practiceState.activeAsanaId) : null;
+  const showPanel =
+    Boolean(activeAsana && activeAsana.assessmentMode === "warrior1") &&
+    (practiceState.phase === "getting_ready" ||
+      (practiceState.phase === "paused" && practiceState.pausedFromPhase === "getting_ready"));
+
+  w1DiagnosticsPanel.hidden = !showPanel;
+  if (!showPanel) return;
+
+  const s = t();
+  const dv = s.diagValues;
+  const setDiag = (el, text, cls) => {
+    if (!el) return;
+    el.textContent = text;
+    el.className = `diag-val state-${cls}`;
+  };
+
+  setDiag(w1DiagFullBody, lastFullBodyVisible ? dv.yes : dv.no, lastFullBodyVisible ? "pass" : "attention");
+
+  const mapCrit = (crit) => {
+    if (!crit || crit.status === "paused") return [dv.checking, "paused"];
+    return crit.status === "pass" ? [dv.correct, "pass"] : [dv.adjust, "attention"];
+  };
+
+  const r = w1Result || warrior1Runtime.lastResult;
+  const fk = mapCrit(r?.criteria?.frontKnee);
+  const ar = mapCrit(r?.criteria?.arms);
+  const bl = mapCrit(r?.criteria?.backLeg);
+  const tr = mapCrit(r?.criteria?.torso);
+
+  setDiag(w1DiagFrontKnee, fk[0], fk[1]);
+  setDiag(w1DiagArms, ar[0], ar[1]);
+  setDiag(w1DiagBackLeg, bl[0], bl[1]);
+  setDiag(w1DiagTorso, tr[0], tr[1]);
+
+  if (!lastFullBodyVisible || !r || r.status === "checking") {
+    setDiag(w1DiagOverall, dv.checking, "paused");
+  } else if (r.status === "pass") {
+    setDiag(w1DiagOverall, dv.correct, "pass");
+  } else {
+    setDiag(w1DiagOverall, dv.adjust, "attention");
+  }
+
+  const sec = (practiceState.readyHoldMs / 1000).toFixed(1);
+  const target = (PRACTICE_CONFIG.readyHoldMs / 1000).toFixed(1);
+  setDiag(
+    w1DiagStability,
+    `${sec}s / ${target}s`,
+    practiceState.readyHoldMs >= PRACTICE_CONFIG.readyHoldMs ? "pass" : "paused"
+  );
+}
+
+function renderWarrior1CriteriaUI(w1) {
+  const s = t();
+  for (const key of W1_CRITERION_KEYS) {
+    const item = w1.criteria[key];
+    const row = document.querySelector(`.criterion-row[data-w1="${key}"]`);
+    const detail = document.getElementById(`w1-detail-${key}`);
+    const pill = document.getElementById(`w1-pill-${key}`);
+
+    if (row) row.className = `criterion-row state-${item.status}`;
+    if (detail) detail.textContent = item.status === "paused" ? s.detailChecking : item.detail;
+    if (pill) {
+      pill.className = `criterion-pill state-${item.status}`;
+      pill.textContent =
+        item.status === "paused" ? "—" : item.status === "pass" ? "OK" : "!";
+    }
+  }
+}
+
+function isPostureMonitoringEnabled() {
+  // Free mode (idle), active_set, and getting_ready monitor real posture continuously.
+  // rest, paused, and completed disable posture monitoring and correction alerts!
+  if (practiceState.phase === "idle") return true;
+  return practiceState.phase === "active_set" || practiceState.phase === "getting_ready";
+}
+
+function createDefaultProgressSnapshot() {
+  return {
+    version: 1,
+    completedSets: { tadasana: 0, warrior1: 0 },
+    totalPracticeSeconds: 0,
+    sessionCompleted: false,
+    pausedSession: null,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function sanitizeLoadedProgress(raw) {
+  const clean = createDefaultProgressSnapshot();
+  if (!raw || typeof raw !== "object") return clean;
+
+  const tadasanaMax = getAsanaById("tadasana").totalSets;
+  const warriorMax = getAsanaById("warrior1").totalSets;
+
+  const tDone = Number(raw.completedSets?.tadasana);
+  const wDone = Number(raw.completedSets?.warrior1);
+  clean.completedSets.tadasana = Number.isFinite(tDone)
+    ? Math.max(0, Math.min(tadasanaMax, Math.floor(tDone)))
+    : 0;
+  clean.completedSets.warrior1 =
+    clean.completedSets.tadasana >= tadasanaMax && Number.isFinite(wDone)
+      ? Math.max(0, Math.min(warriorMax, Math.floor(wDone)))
+      : 0;
+
+  const secs = Number(raw.totalPracticeSeconds);
+  clean.totalPracticeSeconds = Number.isFinite(secs) && secs >= 0 ? Math.floor(secs) : 0;
+  clean.sessionCompleted =
+    clean.completedSets.tadasana >= tadasanaMax &&
+    clean.completedSets.warrior1 >= warriorMax;
+
+  // Restore any interrupted mid-set/rest/ready session safely in paused state (never auto-start).
+  if (raw.pausedSession && typeof raw.pausedSession === "object") {
+    const asana = getAsanaById(raw.pausedSession.asanaId);
+    if (asana && clean.completedSets[asana.id] < asana.totalSets) {
+      const rawPhase =
+        raw.pausedSession.pausedFromPhase === "active"
+          ? "active_set"
+          : raw.pausedSession.pausedFromPhase;
+      const allowedPhases = ["active_set", "rest", "getting_ready"];
+      const savedPhase = allowedPhases.includes(rawPhase) ? rawPhase : "active_set";
+      const setNum = Math.max(
+        1,
+        Math.min(asana.totalSets, Math.floor(Number(raw.pausedSession.setNumber) || (clean.completedSets[asana.id] + 1)))
+      );
+      const remSec = Math.max(
+        0,
+        Math.min(asana.setDurationSeconds, Math.floor(Number(raw.pausedSession.remainingSeconds) || asana.setDurationSeconds))
+      );
+      const restSec = Math.max(
+        0,
+        Math.min(PRACTICE_CONFIG.restAfterSet2Seconds, Math.floor(Number(raw.pausedSession.restRemainingSeconds) || 0))
+      );
+      const readyMs = Math.max(
+        0,
+        Math.min(PRACTICE_CONFIG.readyHoldMs, Math.floor(Number(raw.pausedSession.readyHoldMs) || 0))
+      );
+      clean.pausedSession = {
+        asanaId: asana.id,
+        setNumber: setNum,
+        remainingSeconds: savedPhase === "active_set" ? Math.max(1, remSec) : asana.setDurationSeconds,
+        pausedFromPhase: savedPhase,
+        restRemainingSeconds: restSec,
+        readyHoldMs: readyMs
+      };
+    }
+  }
+
+  return clean;
+}
+
+function savePracticeProgress() {
+  try {
+    const savePaused =
+      (practiceState.phase === "active_set" ||
+        practiceState.phase === "rest" ||
+        practiceState.phase === "getting_ready" ||
+        practiceState.phase === "paused") &&
+      practiceState.activeAsanaId;
+
+    const snapshot = {
+      version: 1,
+      completedSets: {
+        tadasana: practiceState.completedSets.tadasana,
+        warrior1: practiceState.completedSets.warrior1
+      },
+      totalPracticeSeconds: Math.floor(practiceState.totalPracticeSeconds),
+      sessionCompleted: practiceState.sessionCompleted,
+      pausedSession: savePaused
+        ? {
+            asanaId: practiceState.activeAsanaId,
+            setNumber: practiceState.currentSetNumber,
+            remainingSeconds: Math.max(0, Math.ceil(practiceState.activeSetRemainingMs / 1000)),
+            pausedFromPhase:
+              practiceState.phase === "paused"
+                ? (practiceState.pausedFromPhase || "active_set")
+                : practiceState.phase,
+            restRemainingSeconds: Math.max(0, Math.ceil(practiceState.restRemainingMs / 1000)),
+            readyHoldMs: Math.max(0, Math.min(PRACTICE_CONFIG.readyHoldMs, Math.floor(practiceState.readyHoldMs)))
+          }
+        : null,
+      updatedAt: new Date().toISOString()
+    };
+    window.localStorage.setItem(PRACTICE_CONFIG.storageKey, JSON.stringify(snapshot));
+  } catch (err) {
+    console.warn("Unable to save practice progress:", err);
+  }
+}
+
+function loadPracticeProgress() {
+  try {
+    const rawText = window.localStorage.getItem(PRACTICE_CONFIG.storageKey);
+    if (!rawText) return;
+    const parsed = JSON.parse(rawText);
+    const clean = sanitizeLoadedProgress(parsed);
+
+    practiceState.completedSets = clean.completedSets;
+    practiceState.totalPracticeSeconds = clean.totalPracticeSeconds;
+    practiceState.sessionCompleted = clean.sessionCompleted;
+
+    if (clean.pausedSession && isAsanaUnlocked(clean.pausedSession.asanaId)) {
+      practiceState.activeAsanaId = clean.pausedSession.asanaId;
+      practiceState.currentSetNumber = clean.pausedSession.setNumber;
+      practiceState.activeSetRemainingMs = clean.pausedSession.remainingSeconds * 1000;
+      practiceState.restRemainingMs = clean.pausedSession.restRemainingSeconds * 1000;
+      practiceState.readyHoldMs = clean.pausedSession.readyHoldMs;
+      practiceState.pausedFromPhase = clean.pausedSession.pausedFromPhase;
+      practiceState.phase = "paused";
+      practiceState.setElapsedAccountedMs = 0;
+    }
+  } catch (err) {
+    console.warn("Unable to load saved practice progress:", err);
+  }
+}
+
+/* ---------- Separate Non-Overlapping Timer Controllers ---------- */
+
+function clearActiveSetTimer() {
+  if (practiceState.activeSetIntervalId !== null) {
+    window.clearInterval(practiceState.activeSetIntervalId);
+    practiceState.activeSetIntervalId = null;
+  }
+  practiceState.activeSetLastTickMs = null;
+}
+
+function clearRestTimer() {
+  if (practiceState.restIntervalId !== null) {
+    window.clearInterval(practiceState.restIntervalId);
+    practiceState.restIntervalId = null;
+  }
+  practiceState.restLastTickMs = null;
+}
+
+function clearReadyTimer() {
+  if (practiceState.readyIntervalId !== null) {
+    window.clearInterval(practiceState.readyIntervalId);
+    practiceState.readyIntervalId = null;
+  }
+  practiceState.readyLastTickMs = null;
+}
+
+function clearAllPracticeTimers() {
+  clearActiveSetTimer();
+  clearRestTimer();
+  clearReadyTimer();
+  clearTransitionTimeout();
+}
+
+function startActiveSetTimer() {
+  clearAllPracticeTimers();
+  practiceState.activeSetLastTickMs = Date.now();
+  practiceState.activeSetIntervalId = window.setInterval(tickActiveSetTimer, 200);
+}
+
+function startRestTimer() {
+  clearAllPracticeTimers();
+  practiceState.restLastTickMs = Date.now();
+  practiceState.restIntervalId = window.setInterval(tickRestTimer, 200);
+}
+
+function startReadyTimer() {
+  clearAllPracticeTimers();
+  practiceState.readyLastTickMs = Date.now();
+  practiceState.readyIntervalId = window.setInterval(tickReadyTimer, 200);
+}
+
+function addElapsedPracticeMs(deltaMs) {
+  if (deltaMs <= 0) return;
+  const totalBefore = Math.floor(practiceState.setElapsedAccountedMs / 1000);
+  practiceState.setElapsedAccountedMs += deltaMs;
+  const totalAfter = Math.floor(practiceState.setElapsedAccountedMs / 1000);
+  if (totalAfter > totalBefore) {
+    practiceState.totalPracticeSeconds += totalAfter - totalBefore;
+  }
+}
+
+function tickActiveSetTimer() {
+  if (practiceState.phase !== "active_set") {
+    clearActiveSetTimer();
+    return;
+  }
+
+  const nowMs = Date.now();
+  const prevMs = practiceState.activeSetLastTickMs ?? nowMs;
+  const deltaMs = Math.max(0, Math.min(2000, nowMs - prevMs));
+  practiceState.activeSetLastTickMs = nowMs;
+
+  const consumedMs = Math.min(deltaMs, practiceState.activeSetRemainingMs);
+  practiceState.activeSetRemainingMs = Math.max(0, practiceState.activeSetRemainingMs - deltaMs);
+  addElapsedPracticeMs(consumedMs);
+
+  if (practiceState.activeSetRemainingMs <= 0) {
+    completeCurrentSet();
+    return;
+  }
+  savePracticeProgress();
+  renderPracticeHUD();
+}
+
+function tickRestTimer() {
+  if (practiceState.phase !== "rest") {
+    clearRestTimer();
+    return;
+  }
+
+  const nowMs = Date.now();
+  const prevMs = practiceState.restLastTickMs ?? nowMs;
+  const deltaMs = Math.max(0, Math.min(2000, nowMs - prevMs));
+  practiceState.restLastTickMs = nowMs;
+
+  practiceState.restRemainingMs = Math.max(0, practiceState.restRemainingMs - deltaMs);
+  if (practiceState.restRemainingMs <= 0) {
+    enterGettingReadyMode();
+    return;
+  }
+  savePracticeProgress();
+  renderPracticeHUD();
+}
+
+function tickReadyTimer() {
+  if (practiceState.phase !== "getting_ready") {
+    clearReadyTimer();
+    return;
+  }
+
+  const nowMs = Date.now();
+  const prevMs = practiceState.readyLastTickMs ?? nowMs;
+  const deltaMs = Math.max(0, Math.min(2000, nowMs - prevMs));
+  practiceState.readyLastTickMs = nowMs;
+
+  // CRITICAL: Require BOTH full-body visibility AND correct pose continuously for 2 seconds.
+  // Use a tiny grace window (350ms) for Warrior I so 1-frame landmark blips don't wipe out stability,
+  // while genuinely incorrect posture or leaving the frame resets readyHoldMs cleanly.
+  if (lastFullBodyVisible && lastCorrectPoseDetected) {
+    warrior1Runtime.unstableSinceMs = null;
+    practiceState.readyHoldMs = Math.min(
+      PRACTICE_CONFIG.readyHoldMs,
+      practiceState.readyHoldMs + deltaMs
+    );
+    if (practiceState.readyHoldMs >= PRACTICE_CONFIG.readyHoldMs) {
+      startNextSetAutomatically();
+      return;
+    }
+  } else if (!lastFullBodyVisible) {
+    warrior1Runtime.unstableSinceMs = null;
+    practiceState.readyHoldMs = 0;
+  } else if (practiceState.readyHoldMs > 0) {
+    const graceMs =
+      practiceState.activeAsanaId === "warrior1" ? WARRIOR1_CONFIG.readyGraceMs : 0;
+    if (warrior1Runtime.unstableSinceMs === null) {
+      warrior1Runtime.unstableSinceMs = nowMs;
+    }
+    if (nowMs - warrior1Runtime.unstableSinceMs >= graceMs) {
+      practiceState.readyHoldMs = 0;
+      warrior1Runtime.unstableSinceMs = null;
+    }
+  }
+  renderPracticeHUD();
+  updateWarrior1DiagnosticsUI();
+}
+
+function enterGettingReadyMode(options = {}) {
+  const { speak = true } = options;
+  const asana = getAsanaById(practiceState.activeAsanaId);
+  clearAllPracticeTimers();
+  practiceState.phase = "getting_ready";
+  // Keep exercise countdown visually at the configured set duration during readiness.
+  practiceState.activeSetRemainingMs = asana
+    ? asana.setDurationSeconds * 1000
+    : PRACTICE_CONFIG.defaultSetDurationSeconds * 1000;
+  practiceState.restRemainingMs = 0;
+  practiceState.readyHoldMs = 0;
+  lastCorrectPoseDetected = false;
+  voiceState.lastAnnouncedStateKey = null;
+
+  resetAssessment(
+    t().hudMsgGetIntoPose(practiceState.activeAsanaId, practiceState.currentSetNumber),
+    t().hudMsgCheckingPose
+  );
+  warrior1Runtime.recentPassFlags = [];
+  warrior1Runtime.unstableSinceMs = null;
+  warrior1Runtime.lastResult = null;
+  savePracticeProgress();
+  startReadyTimer();
+  renderPracticeDashboard();
+  renderPracticeHUD();
+  updateWarrior1DiagnosticsUI(null);
+  if (speak) {
+    speakFeedback(
+      `getting_ready_${practiceState.activeAsanaId}_${practiceState.currentSetNumber}`,
+      t().gettingReadySpeak(practiceState.activeAsanaId, practiceState.currentSetNumber),
+      Date.now(),
+      { isInfo: true }
+    );
+  }
+}
+
+function startNextSetAutomatically() {
+  const asana = getAsanaById(practiceState.activeAsanaId);
+  if (!asana) return;
+
+  clearAllPracticeTimers();
+  practiceState.currentSetNumber = Math.min(
+    asana.totalSets,
+    practiceState.completedSets[asana.id] + 1
+  );
+  // Start EVERY new set with a fresh 30-second countdown.
+  practiceState.activeSetRemainingMs = asana.setDurationSeconds * 1000;
+  practiceState.restRemainingMs = 0;
+  practiceState.readyHoldMs = 0;
+  practiceState.setElapsedAccountedMs = 0;
+  practiceState.pausedFromPhase = null;
+  practiceState.phase = "active_set";
+  voiceState.lastAnnouncedStateKey = null;
+
+  savePracticeProgress();
+  startActiveSetTimer();
+  renderPracticeDashboard();
+  renderPracticeHUD();
+  speakFeedback(
+    `start_set_${asana.id}_${practiceState.currentSetNumber}`,
+    t().setStartSpeak(practiceState.currentSetNumber),
+    Date.now(),
+    { isInfo: true }
+  );
+}
+
+function completeCurrentSet() {
+  // Explicitly STOP the active 30-second exercise timer first.
+  clearAllPracticeTimers();
+  practiceState.activeSetRemainingMs = 0;
+
+  const asana = getAsanaById(practiceState.activeAsanaId);
+  if (!asana) return;
+
+  const completedCount = Math.min(asana.totalSets, practiceState.completedSets[asana.id] + 1);
+  practiceState.completedSets[asana.id] = completedCount;
+  practiceState.readyHoldMs = 0;
+  practiceState.pausedFromPhase = null;
+  lastCorrectPoseDetected = false;
+
+  if (completedCount === 1) {
+    // Set 1 -> Set 2: NO rest! Go straight into getting_ready for Set 2.
+    practiceState.currentSetNumber = 2;
+    enterGettingReadyMode({ speak: false });
+    speakFeedback(
+      `set1_done_${asana.id}`,
+      t().set1DoneSpeak(),
+      Date.now(),
+      { isInfo: true }
+    );
+  } else if (completedCount === 2) {
+    // Set 2 -> Set 3: 5-second rest break (monitoring & voice corrections disabled).
+    practiceState.phase = "rest";
+    practiceState.currentSetNumber = 3;
+    practiceState.restRemainingMs = PRACTICE_CONFIG.restAfterSet2Seconds * 1000;
+
+    savePracticeProgress();
+    resetAssessment(t().hudMsgRestPanel(), t().hudMonitorRest);
+    startRestTimer();
+
+    speakFeedback(
+      `set2_rest_${asana.id}`,
+      t().set2DoneRestSpeak(),
+      Date.now(),
+      { isInfo: true }
+    );
+  } else if (completedCount >= asana.totalSets) {
+    const tadasanaDone = practiceState.completedSets.tadasana >= getAsanaById("tadasana").totalSets;
+    const warriorDone = practiceState.completedSets.warrior1 >= getAsanaById("warrior1").totalSets;
+
+    if (asana.id === "tadasana" && !warriorDone) {
+      // Prevent duplicate announcements if completion is somehow triggered twice.
+      if (practiceState.transitioningToWarrior1 || practiceState.transitionAnnouncedForAsana === "tadasana") {
+        return;
+      }
+
+      // 1. Stop timers, mark Tadasana 3/3 completed, keep Tadasana screen visible during announcement.
+      practiceState.phase = "completed";
+      practiceState.restRemainingMs = 0;
+      practiceState.transitioningToWarrior1 = true;
+      practiceState.transitionAnnouncedForAsana = "tadasana";
+
+      const announceMsg = t().tadasanaToWarriorSpeak;
+      savePracticeProgress();
+      resetAssessment(announceMsg, t().hudMsgTadasanaCompleted);
+
+      // 2. Speak the full announcement completely, THEN switch to Warrior I instructions & readiness.
+      speakThenTransition("tadasana_complete_to_warrior1", announceMsg, () => {
+        if (!practiceState.transitioningToWarrior1) return;
+        practiceState.transitioningToWarrior1 = false;
+        const warrior1 = getAsanaById("warrior1");
+        practiceState.activeAsanaId = "warrior1";
+        practiceState.currentSetNumber = 1;
+        updateActivePoseHeaders(warrior1);
+        enterGettingReadyMode({ speak: false });
+      });
+    } else {
+      // Full session completed (or Warrior I 3/3 completed).
+      practiceState.phase = "completed";
+      practiceState.restRemainingMs = 0;
+      practiceState.sessionCompleted = tadasanaDone && warriorDone;
+
+      savePracticeProgress();
+      resetAssessment(
+        practiceState.sessionCompleted
+          ? t().completionHeading
+          : t().hudMsgAsanaComplete(getAsanaLocalizedName(asana)),
+        t().badgeCompleted
+      );
+
+      // Announce final Warrior I completion EXACTLY once, even if a posture cue was speaking.
+      if (!practiceState.warrior1CompleteAnnounced) {
+        practiceState.warrior1CompleteAnnounced = true;
+        const finalMsg =
+          asana.id === "warrior1" ? t().warrior1CompleteSpeak : t().allSetsCompleteSpeak;
+        const speakKey =
+          practiceState.sessionCompleted ? "session_complete" : `asana_done_${asana.id}`;
+
+        const triggerFinalSpeech = () => {
+          speakFeedback(speakKey, finalMsg, Date.now(), {
+            force: true,
+            isInfo: true,
+            onDone: () => {
+              if (practiceState.finalSpeechTimeoutId !== null) {
+                window.clearTimeout(practiceState.finalSpeechTimeoutId);
+                practiceState.finalSpeechTimeoutId = null;
+              }
+            }
+          });
+        };
+
+        // Avoid Chrome silently dropping back-to-back cancel()+speak() when a cue is active.
+        if (voiceSupported && voiceState.enabled && window.speechSynthesis.speaking) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+          practiceState.finalSpeechTimeoutId = window.setTimeout(() => {
+            practiceState.finalSpeechTimeoutId = null;
+            triggerFinalSpeech();
+          }, 80);
+        } else {
+          triggerFinalSpeech();
+        }
+      }
+    }
+  }
+
+  renderPracticeDashboard();
+  renderPracticeHUD();
+}
+
+function startGuidedAsana(asanaId) {
+  const asana = getAsanaById(asanaId);
+  if (!asana || !isAsanaUnlocked(asanaId)) return;
+
+  if (!isTrackingActive && !isStarting) {
+    startApp();
+  }
+
+  const alreadyDone = practiceState.completedSets[asana.id];
+  if (alreadyDone >= asana.totalSets) {
+    practiceState.completedSets[asana.id] = 0;
+    practiceState.sessionCompleted = false;
+    practiceState.transitioningToWarrior1 = false;
+    if (asana.id === "tadasana") {
+      practiceState.transitionAnnouncedForAsana = null;
+    } else if (asana.id === "warrior1") {
+      practiceState.warrior1CompleteAnnounced = false;
+    }
+  }
+
+  const canResumeSaved =
+    practiceState.phase === "paused" &&
+    practiceState.activeAsanaId === asana.id;
+
+  practiceState.activeAsanaId = asana.id;
+  if (canResumeSaved) {
+    resumeGuidedSet();
+    return;
+  }
+
+  // Always start in getting_ready with countdown held at 30s — NEVER start timer immediately!
+  practiceState.currentSetNumber = practiceState.completedSets[asana.id] + 1;
+  practiceState.setElapsedAccountedMs = 0;
+  practiceState.pausedFromPhase = null;
+  updateActivePoseHeaders(asana);
+  enterGettingReadyMode({ speak: true });
+
+  const trainerSection = document.querySelector(".trainer");
+  if (trainerSection && !sessionState.isTrainerMode) {
+    trainerSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function pauseGuidedSet(reasonMessage = null) {
+  if (
+    practiceState.phase !== "active_set" &&
+    practiceState.phase !== "rest" &&
+    practiceState.phase !== "getting_ready"
+  ) {
+    return;
+  }
+  clearAllPracticeTimers();
+  practiceState.pausedFromPhase = practiceState.phase;
+  practiceState.phase = "paused";
+  savePracticeProgress();
+  resetAssessment(reasonMessage || t().hudMsgPausedMonitoring, t().badgePaused);
+  renderPracticeDashboard();
+  renderPracticeHUD();
+}
+
+function resumeGuidedSet() {
+  const asana = getAsanaById(practiceState.activeAsanaId);
+  if (!asana || practiceState.phase !== "paused") return;
+
+  if (!isTrackingActive && !isStarting) {
+    startApp();
+  }
+
+  const targetPhase = practiceState.pausedFromPhase || "active_set";
+  practiceState.phase = targetPhase;
+  practiceState.pausedFromPhase = null;
+  voiceState.lastAnnouncedStateKey = null;
+
+  updateActivePoseHeaders(asana);
+  savePracticeProgress();
+
+  if (targetPhase === "rest") {
+    resetAssessment(t().hudMsgRestPanel(), t().hudMonitorRest);
+    startRestTimer();
+  } else if (targetPhase === "getting_ready") {
+    resetAssessment(
+      t().hudMsgGetIntoPose(asana.id, practiceState.currentSetNumber),
+      t().hudMsgCheckingPose
+    );
+    startReadyTimer();
+  } else {
+    startActiveSetTimer();
+  }
+
+  renderPracticeDashboard();
+  renderPracticeHUD();
+}
+
+function exitGuidedPractice() {
+  clearAllPracticeTimers();
+  practiceState.transitioningToWarrior1 = false;
+  practiceState.transitionAnnouncedForAsana = null;
+  practiceState.warrior1CompleteAnnounced = false;
+  practiceState.phase = "idle";
+  practiceState.pausedFromPhase = null;
+  practiceState.activeAsanaId = null;
+  practiceState.readyHoldMs = 0;
+  practiceState.setElapsedAccountedMs = 0;
+  voiceState.lastAnnouncedStateKey = null;
+
+  const tadasana = getAsanaById("tadasana");
+  updateActivePoseHeaders(tadasana);
+  savePracticeProgress();
+  renderPracticeDashboard();
+  renderPracticeHUD();
+}
+
+function resetAllPracticeProgress() {
+  clearAllPracticeTimers();
+  practiceState.transitioningToWarrior1 = false;
+  practiceState.transitionAnnouncedForAsana = null;
+  practiceState.warrior1CompleteAnnounced = false;
+  practiceState.completedSets = { tadasana: 0, warrior1: 0 };
+  practiceState.totalPracticeSeconds = 0;
+  practiceState.sessionCompleted = false;
+  practiceState.phase = "idle";
+  practiceState.pausedFromPhase = null;
+  practiceState.activeAsanaId = null;
+  practiceState.currentSetNumber = 1;
+  practiceState.activeSetRemainingMs = PRACTICE_CONFIG.defaultSetDurationSeconds * 1000;
+  practiceState.restRemainingMs = PRACTICE_CONFIG.restAfterSet2Seconds * 1000;
+  practiceState.readyHoldMs = 0;
+  lastCorrectPoseDetected = false;
+  practiceState.setElapsedAccountedMs = 0;
+
+  try {
+    window.localStorage.removeItem(PRACTICE_CONFIG.storageKey);
+  } catch (_) {}
+
+  updateActivePoseHeaders(getAsanaById("tadasana"));
+  renderPracticeDashboard();
+  renderPracticeHUD();
+}
+
+function updateActivePoseHeaders(asana) {
+  if (!asana) return;
+  const isWarrior1 = asana.assessmentMode === "warrior1";
+  const localizedTitle = getAsanaLocalizedTitle(asana);
+  if (activePoseTitle) activePoseTitle.textContent = localizedTitle;
+  if (toolbarPoseTitle) toolbarPoseTitle.textContent = localizedTitle;
+  if (assessmentPanelTitle) {
+    assessmentPanelTitle.textContent = isWarrior1
+      ? t().assessmentTitleWarrior1
+      : t().assessmentTitleTadasana;
+  }
+  if (tadasanaInstructionsBox) tadasanaInstructionsBox.hidden = isWarrior1;
+  if (warrior1InstructionsBox) warrior1InstructionsBox.hidden = !isWarrior1;
+  if (tadasanaCriteriaList) tadasanaCriteriaList.hidden = isWarrior1;
+  if (warrior1CriteriaList) warrior1CriteriaList.hidden = !isWarrior1;
+}
+
+function renderProgressDots(container, completedCount, totalSets, activeSetIndex = null) {
+  if (!container) return;
+  const spans = Array.from(container.querySelectorAll("span"));
+  spans.forEach((span, idx) => {
+    span.classList.remove("is-done", "is-current");
+    if (idx < completedCount) {
+      span.classList.add("is-done");
+    } else if (activeSetIndex !== null && idx === activeSetIndex) {
+      span.classList.add("is-current");
+    }
+  });
+}
+
+function renderPracticeDashboard() {
+  const strings = t();
+  const tadasana = getAsanaById("tadasana");
+  const warrior1 = getAsanaById("warrior1");
+  const tDone = practiceState.completedSets.tadasana;
+  const wDone = practiceState.completedSets.warrior1;
+  const totalDone = tDone + wDone;
+  const totalTarget = tadasana.totalSets + warrior1.totalSets;
+
+  if (practiceSummaryText) {
+    if (practiceState.sessionCompleted) {
+      practiceSummaryText.textContent = strings.practiceSummaryDone(
+        totalTarget,
+        formatSessionTime(practiceState.totalPracticeSeconds * 1000)
+      );
+    } else if (totalDone === 0 && practiceState.totalPracticeSeconds === 0) {
+      practiceSummaryText.textContent = strings.practiceSummaryEmpty;
+    } else {
+      practiceSummaryText.textContent = strings.practiceSummary(
+        totalDone,
+        totalTarget,
+        formatSessionTime(practiceState.totalPracticeSeconds * 1000)
+      );
+    }
+  }
+
+  for (const asana of PRACTICE_CONFIG.asanas) {
+    const done = practiceState.completedSets[asana.id];
+    const unlocked = isAsanaUnlocked(asana.id);
+    const completed = done >= asana.totalSets;
+    const isActiveCard = practiceState.activeAsanaId === asana.id && practiceState.phase !== "idle";
+
+    const card = document.getElementById(`card-${asana.id}`);
+    const badge = document.getElementById(`badge-${asana.id}`);
+    const progressText = document.getElementById(`progress-text-${asana.id}`);
+    const dots = document.getElementById(`dots-${asana.id}`);
+    const btn = document.getElementById(`btn-start-${asana.id}`);
+
+    if (card) {
+      card.classList.toggle("is-locked", !unlocked);
+      card.classList.toggle("is-completed", completed);
+      card.classList.toggle("is-active", isActiveCard && !completed);
+    }
+
+    if (badge) {
+      if (!unlocked) {
+        badge.className = "asana-status-badge status-locked";
+        badge.textContent = strings.badgeLocked;
+      } else if (completed) {
+        badge.className = "asana-status-badge status-completed";
+        badge.textContent = strings.badgeCompleted;
+      } else if (done > 0 || isActiveCard) {
+        badge.className = "asana-status-badge status-progress";
+        badge.textContent = strings.badgeInProgress;
+      } else {
+        badge.className = "asana-status-badge status-ready";
+        badge.textContent = strings.badgeReady;
+      }
+    }
+
+    if (progressText) {
+      progressText.textContent = strings.setsFormat(done, asana.totalSets);
+    }
+
+    renderProgressDots(
+      dots,
+      done,
+      asana.totalSets,
+      isActiveCard && !completed ? practiceState.currentSetNumber - 1 : null
+    );
+
+    if (btn) {
+      if (!unlocked) {
+        btn.disabled = true;
+        btn.textContent = strings.btnLocked;
+      } else if (completed) {
+        btn.disabled = false;
+        btn.textContent = strings.btnPracticeAgain;
+      } else if (practiceState.phase === "paused" && practiceState.activeAsanaId === asana.id) {
+        btn.disabled = false;
+        btn.textContent = strings.btnResumeSet(practiceState.currentSetNumber);
+      } else if (done > 0) {
+        btn.disabled = false;
+        btn.textContent = strings.btnContinuePractice(done + 1, asana.totalSets);
+      } else {
+        btn.disabled = false;
+        btn.textContent = strings.btnStartPractice;
+      }
+    }
+  }
+
+  if (completionCard) {
+    completionCard.hidden = !practiceState.sessionCompleted;
+    if (practiceState.sessionCompleted) {
+      if (summaryTadasanaEl) summaryTadasanaEl.textContent = strings.setsFormat(tDone, tadasana.totalSets);
+      if (summaryWarrior1El) summaryWarrior1El.textContent = strings.setsFormat(wDone, warrior1.totalSets);
+      if (summaryTotalTimeEl) {
+        summaryTotalTimeEl.textContent = formatSessionTime(practiceState.totalPracticeSeconds * 1000);
+      }
+      if (summaryStatusEl) summaryStatusEl.textContent = strings.summaryStatusDone;
+    }
+  }
+}
+
+function renderPracticeHUD() {
+  if (!practiceHud) return;
+  const strings = t();
+
+  if (practiceState.phase === "idle" || !practiceState.activeAsanaId) {
+    practiceHud.hidden = true;
+    updateWarrior1DiagnosticsUI();
+    return;
+  }
+
+  const asana = getAsanaById(practiceState.activeAsanaId);
+  if (!asana) {
+    practiceHud.hidden = true;
+    return;
+  }
+
+  const done = practiceState.completedSets[asana.id];
+  const monitoringOn = isPostureMonitoringEnabled();
+
+  practiceHud.hidden = false;
+  practiceHud.className = `practice-hud phase-${practiceState.phase}`;
+
+  if (hudAsanaName) hudAsanaName.textContent = getAsanaLocalizedName(asana);
+  if (hudSetLabel) {
+    hudSetLabel.textContent =
+      practiceState.phase === "completed"
+        ? strings.hudCompletedSetOf(asana.totalSets)
+        : strings.hudSetOf(practiceState.currentSetNumber, asana.totalSets);
+  }
+
+  if (hudMonitorBadge) {
+    if (practiceState.phase === "rest") {
+      hudMonitorBadge.className = "hud-monitor-badge state-monitoring-paused";
+      hudMonitorBadge.textContent = strings.hudMonitorRest;
+    } else if (practiceState.phase === "getting_ready") {
+      hudMonitorBadge.className = "hud-monitor-badge state-monitoring-pending";
+      hudMonitorBadge.textContent = strings.hudMonitorReady;
+    } else if (!monitoringOn) {
+      hudMonitorBadge.className = "hud-monitor-badge state-monitoring-paused";
+      hudMonitorBadge.textContent = strings.hudMonitorPaused;
+    } else if (asana.assessmentMode === "pending") {
+      hudMonitorBadge.className = "hud-monitor-badge state-monitoring-pending";
+      hudMonitorBadge.textContent = strings.hudMonitorPending;
+    } else {
+      hudMonitorBadge.className = "hud-monitor-badge state-monitoring";
+      hudMonitorBadge.textContent = strings.hudMonitorActive;
+    }
+  }
+
+  renderProgressDots(
+    hudProgressDots,
+    done,
+    asana.totalSets,
+    practiceState.phase === "active_set" ||
+      practiceState.phase === "paused" ||
+      practiceState.phase === "getting_ready"
+      ? practiceState.currentSetNumber - 1
+      : null
+  );
+  if (hudCompletedLabel) {
+    hudCompletedLabel.textContent = strings.setsCompletedFormat(done, asana.totalSets);
+  }
+
+  // Pause/Resume stays available throughout active_set, rest, getting_ready, and paused phases.
+  if (hudPauseResumeButton) {
+    if (
+      practiceState.phase === "active_set" ||
+      practiceState.phase === "rest" ||
+      practiceState.phase === "getting_ready"
+    ) {
+      hudPauseResumeButton.hidden = false;
+      hudPauseResumeButton.textContent = strings.btnPause;
+    } else if (practiceState.phase === "paused") {
+      hudPauseResumeButton.hidden = false;
+      hudPauseResumeButton.textContent = strings.btnResume;
+    } else {
+      hudPauseResumeButton.hidden = true;
+    }
+  }
+
+  // Readiness progress bar shown during getting_ready (or paused during getting_ready).
+  const showReadyBar =
+    practiceState.phase === "getting_ready" ||
+    (practiceState.phase === "paused" && practiceState.pausedFromPhase === "getting_ready");
+  if (hudReadyBarWrap && hudReadyFill && hudReadyText) {
+    hudReadyBarWrap.hidden = !showReadyBar;
+    if (showReadyBar) {
+      const pct = Math.min(100, Math.round((practiceState.readyHoldMs / PRACTICE_CONFIG.readyHoldMs) * 100));
+      hudReadyFill.style.width = `${pct}%`;
+      hudReadyText.textContent = `${(practiceState.readyHoldMs / 1000).toFixed(1)}s / ${(PRACTICE_CONFIG.readyHoldMs / 1000).toFixed(1)}s`;
+    }
+  }
+
+  if (hudNextAsanaButton) {
+    const showWarriorUnlock =
+      practiceState.phase === "completed" &&
+      asana.id === "tadasana" &&
+      isAsanaUnlocked("warrior1") &&
+      practiceState.completedSets.warrior1 < getAsanaById("warrior1").totalSets;
+    hudNextAsanaButton.hidden = !showWarriorUnlock;
+    hudNextAsanaButton.textContent = strings.btnStartWarrior1;
+  }
+
+  if (hudExitPracticeButton) {
+    hudExitPracticeButton.textContent = strings.btnExitPractice;
+  }
+
+  if (hudTimerLabel && hudCountdown && hudMessage) {
+    if (practiceState.phase === "active_set") {
+      hudTimerLabel.textContent = strings.hudTimerSet;
+      hudCountdown.textContent = formatSessionTime(Math.ceil(practiceState.activeSetRemainingMs / 1000) * 1000);
+      hudMessage.textContent =
+        asana.assessmentMode === "pending"
+          ? strings.hudMsgActiveWarrior1
+          : strings.hudMsgActiveTadasana;
+    } else if (practiceState.phase === "rest") {
+      hudTimerLabel.textContent = strings.hudTimerRest;
+      hudCountdown.textContent = formatSessionTime(Math.ceil(practiceState.restRemainingMs / 1000) * 1000);
+      hudMessage.textContent = strings.hudMsgRest();
+    } else if (practiceState.phase === "getting_ready") {
+      // Keep the exercise timer visually at full set duration until correct posture is confirmed!
+      hudTimerLabel.textContent = strings.hudTimerSet;
+      hudCountdown.textContent = formatSessionTime(asana.setDurationSeconds * 1000);
+      if (lastFullBodyVisible && lastCorrectPoseDetected) {
+        hudMessage.textContent = strings.hudMsgPositionConfirmed;
+      } else if (lastFullBodyVisible) {
+        hudMessage.textContent = strings.hudMsgCheckingPose;
+      } else {
+        hudMessage.textContent = strings.hudMsgGetIntoPose(asana.id, practiceState.currentSetNumber);
+      }
+    } else if (practiceState.phase === "paused") {
+      hudTimerLabel.textContent = strings.hudTimerPaused;
+      if (practiceState.pausedFromPhase === "rest") {
+        hudCountdown.textContent = formatSessionTime(Math.ceil(practiceState.restRemainingMs / 1000) * 1000);
+      } else if (practiceState.pausedFromPhase === "getting_ready") {
+        hudCountdown.textContent = formatSessionTime(asana.setDurationSeconds * 1000);
+      } else {
+        hudCountdown.textContent = formatSessionTime(Math.ceil(practiceState.activeSetRemainingMs / 1000) * 1000);
+      }
+      hudMessage.textContent = strings.hudMsgPaused;
+    } else if (practiceState.phase === "completed") {
+      hudTimerLabel.textContent = strings.hudTimerDone;
+      hudCountdown.textContent = "00:00";
+      hudMessage.textContent = practiceState.sessionCompleted
+        ? strings.completionHeading
+        : strings.hudMsgAsanaComplete(getAsanaLocalizedName(asana));
+    }
+  }
+}
+
+function getLocalizedCriterionDetail(item) {
+  const strings = t();
+  if (item.key === "head") {
+    return item.status === "paused"
+      ? strings.detailHeadChecking
+      : item.detail;
+  }
+  if (item.key === "forward") {
+    return item.status === "paused" ? strings.detailForwardUnavail : item.detail;
+  }
+  if (item.key === "heels") {
+    return item.status === "paused"
+      ? strings.detailHeelsUnclear
+      : item.status === "attention"
+        ? strings.detailHeelsRaised
+        : strings.detailHeelsFlat;
+  }
+  return item.detail;
+}
+
+function getLocalizedCriterionPill(item) {
+  const pills = t().pills;
+  if (item.status === "paused") return "—";
+  if (item.key === "head") return item.status === "attention" ? pills.tilted : pills.straight;
+  if (item.key === "shoulders" || item.key === "hips") {
+    return item.status === "attention" ? pills.uneven : pills.level;
+  }
+  if (item.key === "sideways" || item.key === "forward") {
+    return item.status === "attention" ? pills.leaning : pills.upright;
+  }
+  if (item.key === "knees") return item.status === "attention" ? pills.bent : pills.straight;
+  if (item.key === "heels") return item.status === "attention" ? pills.lifted : pills.flat;
+  return "—";
+}
+
+function getLocalizedFeedbackText(key) {
+  const p = t().posture;
+  if (key === "all_good") return p.correct;
+  if (key === "checking") return p.checking;
+  if (key === "full_body_missing") return p.fullBodyMissing;
+  if (key && key.endsWith("_incorrect")) {
+    const base = key.replace("_incorrect", "");
+    if (p[base]) return p[base];
+  }
+  return p.fullBodyMissing;
+}
+
+function applyLanguage(lang, persist = true) {
+  currentLanguage = lang === "ta" ? "ta" : "en";
+  if (persist) saveLanguage(currentLanguage);
+
+  document.documentElement.lang = currentLanguage;
+  if (languageSelect) languageSelect.value = currentLanguage;
+  if (toolbarLanguageSelect) toolbarLanguageSelect.value = currentLanguage;
+
+  const s = t();
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  const setHtml = (id, html) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  };
+
+  setText("appTagline", s.tagline);
+  setText("languageLabel", s.languageLabel);
+  setText("todaysPracticeHeading", s.todaysPractice);
+  setText("resetPracticeButton", s.resetProgress);
+  setText("order-tadasana", s.asana1Order);
+  setText("order-warrior1", s.asana2Order);
+  setText("name-tadasana", s.tadasanaName);
+  setText("subtitle-tadasana", s.tadasanaSubtitle);
+  setText("name-warrior1", s.warrior1Name);
+  setText("subtitle-warrior1", s.warrior1Subtitle);
+  setHtml(
+    "meta-tadasana",
+    `<li><strong>${s.goalLabel}</strong> ${s.goalValue}</li><li><strong>${s.durationLabel}</strong> ${s.durationValue}</li><li><strong>${s.totalTargetLabel}</strong> ${s.totalTargetValue}</li>`
+  );
+  setHtml(
+    "meta-warrior1",
+    `<li><strong>${s.goalLabel}</strong> ${s.goalValue}</li><li><strong>${s.durationLabel}</strong> ${s.durationValue}</li><li><strong>${s.totalTargetLabel}</strong> ${s.totalTargetValue}</li>`
+  );
+  document.querySelectorAll(".i18n-progress-label").forEach((el) => {
+    el.textContent = s.progressLabel;
+  });
+  setText("monitor-note-tadasana", s.monitorLiveNote);
+  setText("monitor-note-warrior1", s.monitorPendingNote);
+  setText("completionHeading", s.completionHeading);
+  setText("summary-label-tadasana", s.tadasanaName);
+  setText("summary-label-warrior1", s.summaryWarrior1Label);
+  setText("summary-label-total-time", s.summaryTotalTimeLabel);
+  setText("summary-label-status", s.summaryStatusLabel);
+  setText("startNewPracticeButton", s.btnStartNewPractice);
+
+  setText("setupTitle", s.setupTitle);
+  setHtml("setupDistanceText", s.setupDistanceHtml);
+  setHtml("setupVisibleText", s.setupVisibleHtml);
+  setText("setupHeightText", s.setupHeightText);
+  setText("poseInstructionsTitle", s.poseInstructionsTitle);
+  const stepsList = document.getElementById("poseStepsList");
+  if (stepsList) {
+    stepsList.innerHTML = s.poseSteps.map((step) => `<li>${step}</li>`).join("");
+  }
+  setText("warrior1InstructionsTitle", s.warrior1InstructionsTitle);
+  setText("warrior1FigureCaption", s.warrior1FigureCaption);
+  setText("warrior1LimitNote", s.warrior1LimitNote);
+  const w1StepsList = document.getElementById("warrior1StepsList");
+  if (w1StepsList) {
+    w1StepsList.innerHTML = s.warrior1Steps.map((step) => `<li>${step}</li>`).join("");
+  }
+  for (const key of W1_CRITERION_KEYS) {
+    setText(`w1-name-${key}`, s.warrior1CriteriaNames[key]);
+  }
+  setText("w1DiagTitle", s.warrior1DiagTitle);
+  setText("w1DiagLabelFullBody", s.diagLabels.fullBody);
+  setText("w1DiagLabelFrontKnee", s.diagLabels.frontKnee);
+  setText("w1DiagLabelArms", s.diagLabels.arms);
+  setText("w1DiagLabelBackLeg", s.diagLabels.backLeg);
+  setText("w1DiagLabelTorso", s.diagLabels.torso);
+  setText("w1DiagLabelOverall", s.diagLabels.overall);
+  setText("w1DiagLabelStability", s.diagLabels.stability);
+  updateWarrior1DiagnosticsUI();
+
+  setText("bodyStatusLabel", s.bodyDetectionLabel);
+  for (const chip of regionChips) {
+    const key = chip.dataset.region;
+    if (s.regions[key]) chip.textContent = s.regions[key];
+  }
+
+  setText("sessionTimerLabel", s.sessionLabel);
+  setText("resetTimerButton", s.btnReset);
+  setText("exitTrainerButton", s.btnExitTrainer);
+  if (startButton) {
+    startButton.textContent = isTrackingActive ? s.btnTrackingActive : s.btnStartCam;
+  }
+  if (enterTrainerButton) enterTrainerButton.textContent = s.btnStartTrainer;
+  setText("placeholderTitle", s.placeholderTitle);
+  setText("placeholderSubtitle", s.placeholderSubtitle);
+  setText("scoreLabel", s.scoreLabel);
+  setText("scoreNote", s.scoreNote);
+  setText("coachingLabel", s.coachingLabel);
+  setText("footerText", s.footer);
+
+  for (const key of CRITERION_KEYS) {
+    setText(`name-criterion-${key}`, s.criteriaNames[key]);
+  }
+
+  const activeAsana = practiceState.activeAsanaId
+    ? getAsanaById(practiceState.activeAsanaId)
+    : getAsanaById("tadasana");
+  updateActivePoseHeaders(activeAsana);
+
+  // Refresh dynamic panels immediately without interrupting camera or timers.
+  renderPracticeDashboard();
+  renderPracticeHUD();
+  updateVoiceUI();
+
+  if (!isTrackingActive) {
+    statusText.textContent = s.statusNotStarted;
+    updateBodyUI("idle", s.bodyWaiting, s.bodyDefaultMsg);
+    renderPausedAssessmentUI(s.posture.fullBodyMissing, s.badgePaused);
+  } else if (lastBodyVisibilitySnapshot.state === "full") {
+    statusText.textContent = s.statusBodyDetected;
+    updateBodyUI("full", s.bodyFull, s.bodyFullMsg, lastBodyVisibilitySnapshot.regions);
+    if (practiceState.phase === "getting_ready") {
+      const asanaId = practiceState.activeAsanaId || "tadasana";
+      renderPausedAssessmentUI(s.hudMsgGetIntoPose(asanaId, practiceState.currentSetNumber), s.hudMsgCheckingPose);
+    } else if (practiceState.phase === "rest") {
+      renderPausedAssessmentUI(s.hudMsgRestPanel(), s.hudMonitorRest);
+    } else if (lastEvaluationSnapshot && isPostureMonitoringEnabled()) {
+      renderActiveAssessmentUI(lastEvaluationSnapshot, {
+        level: lastEvaluationSnapshot.overallStatus,
+        text: getLocalizedFeedbackText(lastStableFeedbackKey)
+      });
+    }
+  } else if (lastBodyVisibilitySnapshot.state === "partial") {
+    const localizedMissing = lastBodyVisibilitySnapshot.missingLabels.map(
+      (k) => s.regions[k]?.toLowerCase() || k
+    );
+    const tipText = s[lastBodyVisibilitySnapshot.tipKey] || s.tipClearView;
+    statusText.textContent = s.statusPartialBody;
+    updateBodyUI(
+      "partial",
+      s.bodyPartial,
+      s.bodyPartialMsg(formatList(localizedMissing), tipText),
+      lastBodyVisibilitySnapshot.regions
+    );
+  }
+
+  // Allow the next cue to be spoken in the newly selected language.
+  voiceState.lastAnnouncedStateKey = null;
+}
+
+function initSetupInstructions() {
+  if (setupDistanceText) {
+    setupDistanceText.innerHTML =
+      `Step <strong>${CAMERA_SETUP_CONFIG.distanceHint}</strong>. ${CAMERA_SETUP_CONFIG.deviceNote}`;
+  }
+}
+
+/* ---------- UI Updates ---------- */
+
+function updateBodyUI(state, badgeText, messageText, regionMap = null) {
+  bodyStatus.className = `body-badge state-${state}`;
+  bodyStatus.textContent = badgeText;
+
+  if (trainerBodyBadge) {
+    trainerBodyBadge.className = `body-badge state-${state}`;
+    trainerBodyBadge.textContent = badgeText;
+  }
+
+  bodyMessage.className = `body-message state-${state}`;
+  bodyMessage.textContent = messageText;
+
+  cameraBox.classList.remove("state-idle", "state-none", "state-partial", "state-full");
+  cameraBox.classList.add(`state-${state}`);
+
+  for (const chip of regionChips) {
+    const key = chip.dataset.region;
+    chip.classList.remove("is-visible", "is-missing");
+
+    if (regionMap && key in regionMap) {
+      chip.classList.add(regionMap[key] ? "is-visible" : "is-missing");
+    }
+  }
+}
+
+function renderPausedAssessmentUI(message, badgeText = null) {
+  assessmentBadge.className = "assessment-badge state-paused";
+  assessmentBadge.textContent = badgeText || t().badgeChecking;
+
+  postureScoreEl.className = "score-value state-paused";
+  postureScoreEl.textContent = "—";
+
+  scoreBarFill.className = "score-bar-fill state-paused";
+  scoreBarFill.style.width = "0%";
+  scoreProgress.setAttribute("aria-valuenow", "0");
+
+  coachingBox.className = "coaching-box state-paused";
+  coachingMessage.textContent = message;
+  if (secondaryIssuesEl) {
+    secondaryIssuesEl.hidden = true;
+    secondaryIssuesEl.textContent = "";
+  }
+
+  for (const key of CRITERION_KEYS) {
+    const row = document.querySelector(`.criterion-row[data-criterion="${key}"]`);
+    const detail = document.getElementById(`detail-${key}`);
+    const pill = document.getElementById(`pill-${key}`);
+
+    if (row) row.className = "criterion-row state-paused";
+    if (detail) detail.textContent = t().detailChecking;
+    if (pill) {
+      pill.className = "criterion-pill state-paused";
+      pill.textContent = "—";
+    }
+  }
+
+  for (const key of W1_CRITERION_KEYS) {
+    const row = document.querySelector(`.criterion-row[data-w1="${key}"]`);
+    const detail = document.getElementById(`w1-detail-${key}`);
+    const pill = document.getElementById(`w1-pill-${key}`);
+
+    if (row) row.className = "criterion-row state-paused";
+    if (detail) detail.textContent = t().detailChecking;
+    if (pill) {
+      pill.className = "criterion-pill state-paused";
+      pill.textContent = "—";
+    }
+  }
+}
+
+function renderActiveAssessmentUI(evaluation, stableFeedback) {
+  const s = t();
+  const badgeLabels = {
+    pass: s.badgeCorrect,
+    attention: s.badgeIncorrect,
+    paused: s.badgeChecking
+  };
+
+  assessmentBadge.className = `assessment-badge state-${evaluation.overallStatus}`;
+  assessmentBadge.textContent = badgeLabels[evaluation.overallStatus] || s.badgeChecking;
+
+  postureScoreEl.className = `score-value state-${evaluation.overallStatus}`;
+  postureScoreEl.textContent =
+    evaluation.overallStatus === "paused" ? "—" : `${evaluation.totalScore}/100`;
+
+  scoreBarFill.className = `score-bar-fill state-${evaluation.overallStatus}`;
+  const barValue = evaluation.overallStatus === "paused" ? 0 : evaluation.totalScore;
+  scoreBarFill.style.width = `${barValue}%`;
+  scoreProgress.setAttribute("aria-valuenow", String(barValue));
+
+  coachingBox.className = `coaching-box state-${stableFeedback.level}`;
+  coachingMessage.textContent = stableFeedback.text;
+  if (secondaryIssuesEl) {
+    if (evaluation.secondaryLabels && evaluation.secondaryLabels.length > 0 && stableFeedback.level === "attention") {
+      const localizedSec = evaluation.secondaryLabels.map((lbl) => {
+        const entry = Object.entries(I18N.en.secondaryNames).find(([, val]) => val === lbl);
+        return entry ? s.secondaryNames[entry[0]] : lbl;
+      });
+      secondaryIssuesEl.hidden = false;
+      secondaryIssuesEl.textContent = s.alsoDetected(localizedSec);
+    } else {
+      secondaryIssuesEl.hidden = true;
+      secondaryIssuesEl.textContent = "";
+    }
+  }
+
+  for (const item of Object.values(evaluation.criteria)) {
+    const row = document.querySelector(`.criterion-row[data-criterion="${item.key}"]`);
+    const detail = document.getElementById(`detail-${item.key}`);
+    const pill = document.getElementById(`pill-${item.key}`);
+
+    if (row) row.className = `criterion-row state-${item.status}`;
+    if (detail) {
+      let detailText = getLocalizedCriterionDetail(item);
+      if (item.key === "head" || item.key === "shoulders" || item.key === "hips") {
+        const m = item.detail.match(/([\d.]+)°/);
+        if (m && item.status !== "paused") detailText = s.detailTilt(m[1]);
+      } else if (item.key === "sideways") {
+        const m = item.detail.match(/([\d.]+)°/);
+        if (m && item.status !== "paused") detailText = s.detailSideLean(m[1]);
+      } else if (item.key === "forward") {
+        const m = item.detail.match(/([\d.]+)°/);
+        if (m && item.status !== "paused") detailText = s.detailForwardEst(m[1]);
+      }
+      detail.textContent = detailText;
+    }
+    if (pill) {
+      pill.className = `criterion-pill state-${item.status}`;
+      pill.textContent = getLocalizedCriterionPill(item);
+    }
+  }
+}
+
+/* ---------- Webcam & MediaPipe Pose Loop ---------- */
+
 async function startApp() {
+  if (isStarting || isTrackingActive) return;
+  isStarting = true;
   startButton.disabled = true;
   statusText.textContent = "Loading pose detection model...";
+  updateBodyUI(
+    "idle",
+    "Loading model...",
+    "Preparing pose detection. Please wait a moment."
+  );
 
   try {
     const vision = await FilesetResolver.forVisionTasks(
@@ -58,17 +3730,39 @@ async function startApp() {
     video.srcObject = stream;
     await video.play();
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    syncCameraLayout();
+    cameraBox.classList.add("is-active");
+    isTrackingActive = true;
+    isStarting = false;
+    startSessionTimer();
 
-    statusText.textContent = "Camera active. Stand where your full body is visible.";
-    startButton.textContent = "Tracking Active";
+    statusText.textContent = t().statusCamActive;
+    updateBodyUI(
+      "none",
+      t().bodyChecking,
+      t().bodyCheckingMsg
+    );
+    resetAssessment(t().posture.fullBodyMissing);
+    startButton.textContent = t().btnTrackingActive;
+    speakFeedback(
+      "camera_ready",
+      t().cameraReadySpeak,
+      Date.now(),
+      { isInfo: true }
+    );
 
     requestAnimationFrame(detectPose);
 
   } catch (error) {
     console.error(error);
+    isStarting = false;
     statusText.textContent = "Error: " + error.message;
+    updateBodyUI(
+      "idle",
+      "Camera unavailable",
+      "Allow camera permission and click Start to try again."
+    );
+    resetAssessment("Start the camera to begin Tadasana assessment.");
     startButton.disabled = false;
   }
 }
@@ -77,29 +3771,270 @@ function detectPose() {
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
 
-    const result = poseLandmarker.detectForVideo(
-      video,
-      performance.now()
-    );
+    if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+      syncCameraLayout();
+    }
+
+    const nowMs = performance.now();
+    const result = poseLandmarker.detectForVideo(video, nowMs);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (result.landmarks && result.landmarks.length > 0) {
       const landmarks = result.landmarks[0];
-      drawSkeleton(landmarks);
+      const worldLandmarks =
+        result.worldLandmarks && result.worldLandmarks.length > 0
+          ? result.worldLandmarks[0]
+          : null;
+      const visibility = evaluateBodyVisibility(landmarks);
+      const activeAsana = practiceState.activeAsanaId ? getAsanaById(practiceState.activeAsanaId) : null;
+      const monitoringEnabled = isPostureMonitoringEnabled();
 
-      statusText.textContent = "Body detected! Pose tracking is working.";
+      let activeStates = null;
+
+      if (visibility.isFullBody) {
+        lastFullBodyVisible = true;
+        lastBodyVisibilitySnapshot = {
+          state: "full",
+          missingLabels: [],
+          tipKey: null,
+          regions: visibility.regions
+        };
+        statusText.textContent = t().statusBodyDetected;
+        updateBodyUI(
+          "full",
+          t().bodyFull,
+          t().bodyFullMsg,
+          visibility.regions
+        );
+
+        if (practiceState.phase === "rest") {
+          // Real 5-second rest break: keep camera/skeleton live, NO incorrect-posture corrections!
+          lastEvaluationSnapshot = null;
+          lastCorrectPoseDetected = false;
+          renderPausedAssessmentUI(t().hudMsgRestPanel(), t().hudMonitorRest);
+        } else if (!monitoringEnabled) {
+          lastEvaluationSnapshot = null;
+          lastCorrectPoseDetected = false;
+          renderPausedAssessmentUI(
+            practiceState.phase === "completed"
+              ? t().hudMsgSetCompleteStop
+              : t().hudMsgPausedMonitoring,
+            practiceState.phase === "completed" ? t().badgeCompleted : t().badgePaused
+          );
+        } else if (activeAsana && activeAsana.assessmentMode === "warrior1") {
+          // Dedicated Warrior I assessment — NEVER reuses Tadasana rules!
+          const w1 = evaluateWarrior1Posture(landmarks, getCurrentAspectRatio());
+
+          // Smooth pass status over a short rolling window so 1-frame MediaPipe jitter
+          // does not keep resetting readiness on a real webcam.
+          if (w1.status !== "checking") {
+            warrior1Runtime.recentPassFlags.push(w1.status === "pass");
+            if (warrior1Runtime.recentPassFlags.length > WARRIOR1_CONFIG.smoothingFrames) {
+              warrior1Runtime.recentPassFlags.shift();
+            }
+          }
+          const passVotes = warrior1Runtime.recentPassFlags.filter(Boolean).length;
+          const smoothedPass =
+            warrior1Runtime.recentPassFlags.length >= 2
+              ? passVotes / warrior1Runtime.recentPassFlags.length >= 0.6
+              : w1.status === "pass";
+
+          lastCorrectPoseDetected = smoothedPass;
+          warrior1Runtime.lastResult = w1;
+          lastEvaluationSnapshot = null;
+
+          const cueText = t().warrior1Cues[w1.cueKey] || t().warrior1Cues.checking;
+          const displayStatus = smoothedPass ? "pass" : w1.status;
+          const badge =
+            displayStatus === "pass"
+              ? t().hudMsgPositionConfirmed
+              : displayStatus === "incorrect"
+                ? t().badgeIncorrect
+                : t().hudMsgCheckingPose;
+
+          assessmentBadge.className = `assessment-badge state-${displayStatus === "pass" ? "pass" : displayStatus === "incorrect" ? "attention" : "paused"}`;
+          assessmentBadge.textContent = badge;
+          coachingBox.className = `coaching-box state-${displayStatus === "pass" ? "pass" : displayStatus === "incorrect" ? "attention" : "paused"}`;
+          coachingMessage.textContent = displayStatus === "pass" ? t().warrior1Cues.correct : cueText;
+          if (secondaryIssuesEl) {
+            secondaryIssuesEl.hidden = true;
+            secondaryIssuesEl.textContent = "";
+          }
+          postureScoreEl.className = `score-value state-${displayStatus === "pass" ? "pass" : displayStatus === "incorrect" ? "attention" : "paused"}`;
+          postureScoreEl.textContent = displayStatus === "pass" ? "OK" : displayStatus === "incorrect" ? "!" : "—";
+          scoreBarFill.className = `score-bar-fill state-${displayStatus === "pass" ? "pass" : displayStatus === "incorrect" ? "attention" : "paused"}`;
+          scoreBarFill.style.width = displayStatus === "pass" ? "100%" : displayStatus === "incorrect" ? "40%" : "0%";
+
+          renderWarrior1CriteriaUI(w1);
+          updateWarrior1DiagnosticsUI(w1);
+
+          if (w1.status !== "checking") {
+            speakFeedback(`w1_${displayStatus === "pass" ? "correct" : w1.cueKey}`, displayStatus === "pass" ? t().warrior1Cues.correct : cueText, Date.now());
+          }
+        } else {
+          const rawMetrics = computeRawTadasanaMetrics(
+            landmarks,
+            getCurrentAspectRatio(),
+            worldLandmarks
+          );
+          if (rawMetrics) {
+            assessmentState.samples.push(rawMetrics);
+            if (assessmentState.samples.length > TADASANA_CONFIG.smoothingWindow) {
+              assessmentState.samples.shift();
+            }
+
+            const smoothedMetrics = averageSamples(assessmentState.samples);
+            updateHeelBaseline(smoothedMetrics.heelAvgLift);
+            const evaluation = evaluateMetrics(
+              smoothedMetrics,
+              assessmentState.conditionFailing,
+              assessmentState.heelBaselineRatio
+            );
+            assessmentState.conditionFailing = evaluation.failingMap;
+            const stableFeedback = resolveStableFeedback(evaluation.primaryCandidate, nowMs);
+            const localizedText = getLocalizedFeedbackText(assessmentState.activeFeedbackKey);
+
+            // Real posture confirmation for getting_ready: requires ALL checks passing!
+            lastCorrectPoseDetected = evaluation.overallStatus === "pass";
+            lastEvaluationSnapshot = evaluation;
+            lastStableFeedbackKey = assessmentState.activeFeedbackKey;
+
+            activeStates = {
+              shoulders: evaluation.criteria.shoulders.status,
+              hips: evaluation.criteria.hips.status,
+              torso:
+                evaluation.criteria.sideways.status === "attention" ||
+                evaluation.criteria.forward.status === "attention"
+                  ? "attention"
+                  : "pass",
+              knees: evaluation.criteria.knees.status
+            };
+            assessmentState.lastCriterionStates = activeStates;
+            renderActiveAssessmentUI(evaluation, {
+              level: stableFeedback.level,
+              text: localizedText
+            });
+            if (assessmentState.activeFeedbackKey !== "checking") {
+              speakFeedback(assessmentState.activeFeedbackKey, localizedText, Date.now());
+            }
+          } else {
+            lastCorrectPoseDetected = false;
+            lastEvaluationSnapshot = null;
+            resetAssessment(t().posture.checking);
+          }
+        }
+      } else {
+        lastFullBodyVisible = false;
+        lastCorrectPoseDetected = false;
+        const lowerMissing =
+          !visibility.regions.knees ||
+          !visibility.regions.ankles ||
+          !visibility.regions.feet;
+        const tipKey = !visibility.regions.head && lowerMissing
+          ? "tipStepBack"
+          : lowerMissing
+            ? "tipTiltDown"
+            : !visibility.regions.head
+              ? "tipTiltUp"
+              : "tipClearView";
+        lastBodyVisibilitySnapshot = {
+          state: "partial",
+          missingLabels: visibility.missingLabels,
+          tipKey,
+          regions: visibility.regions
+        };
+        const localizedMissing = visibility.missingLabels.map(
+          (k) => t().regions[k]?.toLowerCase() || k
+        );
+
+        statusText.textContent = t().statusPartialBody;
+        updateBodyUI(
+          "partial",
+          t().bodyPartial,
+          t().bodyPartialMsg(formatList(localizedMissing), t()[tipKey]),
+          visibility.regions
+        );
+        if (practiceState.phase === "getting_ready") {
+          practiceState.readyHoldMs = 0;
+          const curAsanaId = practiceState.activeAsanaId || "tadasana";
+          const missingCue =
+            curAsanaId === "warrior1"
+              ? t().warrior1Cues.fullBodyMissing
+              : t().hudMsgGetIntoPose(curAsanaId, practiceState.currentSetNumber);
+          renderPausedAssessmentUI(missingCue, t().hudMsgCheckingPose);
+          if (curAsanaId === "warrior1") {
+            speakFeedback("w1_full_body_missing", t().warrior1Cues.fullBodyMissing, Date.now());
+          }
+        } else if (practiceState.phase === "rest") {
+          lastEvaluationSnapshot = null;
+          renderPausedAssessmentUI(t().hudMsgRestPanel(), t().hudMonitorRest);
+        } else if (monitoringEnabled) {
+          lastEvaluationSnapshot = null;
+          resetAssessment(t().posture.fullBodyMissing);
+          speakFeedback("full_body_missing", t().posture.fullBodyMissing, Date.now());
+        }
+      }
+
+      updateWarrior1DiagnosticsUI();
+      drawSkeleton(landmarks, activeStates);
     } else {
-      statusText.textContent = "No body detected. Move into the camera frame.";
+      lastFullBodyVisible = false;
+      lastCorrectPoseDetected = false;
+      lastBodyVisibilitySnapshot = {
+        state: "none",
+        missingLabels: [],
+        tipKey: null,
+        regions: null
+      };
+      statusText.textContent = t().statusNoBody;
+      updateBodyUI(
+        "none",
+        t().bodyNone,
+        t().posture.fullBodyMissing
+      );
+      if (practiceState.phase === "getting_ready") {
+        practiceState.readyHoldMs = 0;
+        renderPausedAssessmentUI(
+          t().hudMsgGetIntoPose(practiceState.activeAsanaId || "tadasana", practiceState.currentSetNumber),
+          t().hudMsgCheckingPose
+        );
+      } else if (practiceState.phase === "rest") {
+        lastEvaluationSnapshot = null;
+        renderPausedAssessmentUI(t().hudMsgRestPanel(), t().hudMonitorRest);
+      } else if (isPostureMonitoringEnabled()) {
+        lastEvaluationSnapshot = null;
+        resetAssessment(t().posture.fullBodyMissing);
+        speakFeedback("full_body_missing", t().posture.fullBodyMissing, Date.now());
+      }
     }
   }
 
   requestAnimationFrame(detectPose);
 }
 
-function drawSkeleton(landmarks) {
+function getConnectionColor(start, end, criterionStates) {
+  if (!criterionStates) return "#36e27b";
+
+  if (start === 11 && end === 12) return STATE_COLORS[criterionStates.shoulders];
+  if (start === 23 && end === 24) return STATE_COLORS[criterionStates.hips];
+  if ((start === 11 && end === 23) || (start === 12 && end === 24)) {
+    return STATE_COLORS[criterionStates.torso];
+  }
+  if (
+    (start === 23 && end === 25) ||
+    (start === 25 && end === 27) ||
+    (start === 24 && end === 26) ||
+    (start === 26 && end === 28)
+  ) {
+    return STATE_COLORS[criterionStates.knees];
+  }
+
+  return "#36e27b";
+}
+
+function drawSkeleton(landmarks, criterionStates = null) {
   ctx.lineWidth = 4;
-  ctx.strokeStyle = "#36e27b";
   ctx.fillStyle = "#ffcf40";
 
   for (const [start, end] of connections) {
@@ -107,6 +4042,7 @@ function drawSkeleton(landmarks) {
     const b = landmarks[end];
 
     if (a.visibility > 0.5 && b.visibility > 0.5) {
+      ctx.strokeStyle = getConnectionColor(start, end, criterionStates);
       ctx.beginPath();
       ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
       ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
@@ -129,4 +4065,66 @@ function drawSkeleton(landmarks) {
   });
 }
 
+video.addEventListener("loadedmetadata", syncCameraLayout);
+video.addEventListener("resize", syncCameraLayout);
+window.addEventListener("resize", syncCameraLayout);
 startButton.addEventListener("click", startApp);
+if (enterTrainerButton) enterTrainerButton.addEventListener("click", enterTrainerMode);
+if (exitTrainerButton) exitTrainerButton.addEventListener("click", () => exitTrainerMode(false));
+if (voiceToggleButton) voiceToggleButton.addEventListener("click", toggleVoiceFeedback);
+if (resetTimerButton) resetTimerButton.addEventListener("click", resetSessionTimer);
+
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && sessionState.isTrainerMode) {
+    exitTrainerMode(true);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && sessionState.isTrainerMode) {
+    exitTrainerMode(false);
+  }
+});
+
+const startTadasanaBtn = document.getElementById("btn-start-tadasana");
+const startWarrior1Btn = document.getElementById("btn-start-warrior1");
+if (startTadasanaBtn) startTadasanaBtn.addEventListener("click", () => startGuidedAsana("tadasana"));
+if (startWarrior1Btn) startWarrior1Btn.addEventListener("click", () => startGuidedAsana("warrior1"));
+if (resetPracticeButton) resetPracticeButton.addEventListener("click", resetAllPracticeProgress);
+if (startNewPracticeButton) startNewPracticeButton.addEventListener("click", resetAllPracticeProgress);
+if (hudPauseResumeButton) {
+  hudPauseResumeButton.addEventListener("click", () => {
+    if (
+      practiceState.phase === "active_set" ||
+      practiceState.phase === "rest" ||
+      practiceState.phase === "getting_ready"
+    ) {
+      pauseGuidedSet();
+    } else if (practiceState.phase === "paused") {
+      resumeGuidedSet();
+    }
+  });
+}
+if (hudNextAsanaButton) {
+  hudNextAsanaButton.addEventListener("click", () => startGuidedAsana("warrior1"));
+}
+if (hudExitPracticeButton) hudExitPracticeButton.addEventListener("click", exitGuidedPractice);
+
+if (languageSelect) {
+  languageSelect.addEventListener("change", (event) => applyLanguage(event.target.value, true));
+}
+if (toolbarLanguageSelect) {
+  toolbarLanguageSelect.addEventListener("change", (event) => applyLanguage(event.target.value, true));
+}
+
+if (voiceSupported && typeof window.speechSynthesis.addEventListener === "function") {
+  window.speechSynthesis.addEventListener("voiceschanged", updateVoiceUI);
+}
+
+window.addEventListener("beforeunload", clearAllPracticeTimers);
+
+loadSavedLanguage();
+initSetupInstructions();
+renderSessionTimer();
+loadPracticeProgress();
+applyLanguage(currentLanguage, false);
