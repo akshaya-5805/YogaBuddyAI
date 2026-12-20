@@ -2,6 +2,13 @@ import {
   FilesetResolver,
   PoseLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+import {
+  SUPPORTED_LANGUAGES,
+  EXTRA_LANGUAGES,
+  LANGUAGE_META,
+  formatExtraDurationLabel,
+  buildExtraLanguagePacks
+} from "./languages.js";
 
 const video = document.getElementById("webcam");
 const canvas = document.getElementById("output");
@@ -347,6 +354,8 @@ const voiceSupported =
 const voiceState = {
   enabled: VOICE_CONFIG.enabledByDefault && voiceSupported,
   isSpeaking: false,
+  currentUtteranceIsInfo: false,
+  replaceTimerId: null,
   speakingStartedAt: 0,
   lastTransitionSpokenAt: -Infinity,
   lastAnnouncedStateKey: null, // State-based memory: stays silent while same state persists
@@ -373,6 +382,10 @@ function formatDurationLabel(totalSeconds, lang = "en") {
     if (mins > 0 && secs > 0) return `${mins} நிமிடம் ${secs} விநாடிகள்`;
     if (mins > 0) return `${mins} நிமிடங்கள்`;
     return `${secs} விநாடிகள்`;
+  }
+  if (typeof formatExtraDurationLabel === "function") {
+    const extraLabel = formatExtraDurationLabel(totalSeconds, lang);
+    if (extraLabel) return extraLabel;
   }
   const minPart = mins === 1 ? "1 minute" : `${mins} minutes`;
   const secPart = secs === 1 ? "1 second" : `${secs} seconds`;
@@ -1059,20 +1072,24 @@ function getAsanaLocalizedTitle(asana) {
  * English: prefers en-IN, then en-US, then any en-* voice.
  */
 function selectVoiceForLanguage(voices, lang) {
+  const meta = typeof LANGUAGE_META !== "undefined" ? LANGUAGE_META[lang] : null;
+  const preferredTag = meta ? meta.langTag : (lang === "ta" ? "ta-IN" : "en-IN");
   if (!Array.isArray(voices) || voices.length === 0) {
-    return { voice: null, langTag: lang === "ta" ? "ta-IN" : "en-IN", isPreferred: false };
+    return { voice: null, langTag: preferredTag, isPreferred: false };
   }
 
   const normalize = (v) => String(v.lang || "").toLowerCase().replace("_", "-");
 
-  if (lang === "ta") {
-    const exact = voices.find((v) => normalize(v) === "ta-in");
+  if (lang === "ta" || (lang !== "en" && meta)) {
+    const targetTag = meta ? meta.langTag.toLowerCase() : "ta-in";
+    const targetPrefix = meta ? meta.prefix : "ta";
+    const exact = voices.find((v) => normalize(v) === targetTag);
     if (exact) return { voice: exact, langTag: exact.lang, isPreferred: true };
-    const anyTa = voices.find((v) => normalize(v).startsWith("ta"));
-    if (anyTa) return { voice: anyTa, langTag: anyTa.lang, isPreferred: true };
+    const anyMatch = voices.find((v) => normalize(v).startsWith(targetPrefix));
+    if (anyMatch) return { voice: anyMatch, langTag: anyMatch.lang, isPreferred: true };
     const enIn = voices.find((v) => normalize(v) === "en-in");
     const fallback = enIn || voices.find((v) => v.default) || voices[0];
-    return { voice: fallback || null, langTag: "ta-IN", isPreferred: false };
+    return { voice: fallback || null, langTag: meta ? meta.langTag : "ta-IN", isPreferred: false };
   }
 
   const enIn = voices.find((v) => normalize(v) === "en-in");
@@ -1095,7 +1112,7 @@ function getAvailableVoices() {
 function loadSavedLanguage() {
   try {
     const saved = window.localStorage.getItem(PRACTICE_CONFIG.languageStorageKey);
-    if (saved === "en" || saved === "ta") {
+    if (SUPPORTED_LANGUAGES.includes(saved)) {
       currentLanguage = saved;
     }
   } catch (_) {}
@@ -2019,7 +2036,7 @@ function shouldSpeakMessage(state, key, text, nowMs, config = VOICE_CONFIG) {
 }
 
 function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
-  const { force = false, isInfo = false, onDone = null } = options;
+  const { force = false, isInfo = false, replaceStalePosture = false, onDone = null } = options;
   if (!voiceSupported || !voiceState.enabled || !text) return false;
 
   const synth = window.speechSynthesis;
@@ -2031,12 +2048,43 @@ function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
     }
   }
 
-  if (!force) {
+  // Allow a newer posture cue (e.g. Warrior I) to replace an outdated/queued posture cue,
+  // while NEVER interrupting critical info/transition/completion announcements.
+  const canReplaceStale =
+    replaceStalePosture &&
+    !isInfo &&
+    !voiceState.currentUtteranceIsInfo &&
+    key !== "checking" &&
+    key !== voiceState.lastAnnouncedStateKey &&
+    nowMs - voiceState.lastTransitionSpokenAt >= VOICE_CONFIG.minTransitionGapMs;
+
+  if (!force && !canReplaceStale) {
     if (synth.speaking) return false;
     if (!isInfo) {
       const decision = shouldSpeakMessage(voiceState, key, text, nowMs, VOICE_CONFIG);
       if (!decision.speak) return false;
     }
+  }
+
+  if (canReplaceStale && (synth.speaking || synth.pending)) {
+    if (voiceState.replaceTimerId !== null) {
+      window.clearTimeout(voiceState.replaceTimerId);
+      voiceState.replaceTimerId = null;
+    }
+    try {
+      synth.cancel();
+    } catch (_) {}
+    voiceState.isSpeaking = false;
+    voiceState.lastAnnouncedStateKey = key;
+    voiceState.lastTransitionSpokenAt = nowMs;
+    voiceState.replaceTimerId = window.setTimeout(() => {
+      voiceState.replaceTimerId = null;
+      // Only speak if this cue is still the active desired Warrior I feedback.
+      if (voiceState.lastAnnouncedStateKey === key && voiceState.enabled && !voiceState.currentUtteranceIsInfo) {
+        speakFeedback(key, text, Date.now(), { force: true, isInfo: false, onDone });
+      }
+    }, 60);
+    return true;
   }
 
   try {
@@ -2053,6 +2101,7 @@ function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
     let doneCalled = false;
     const finishUtterance = () => {
       voiceState.isSpeaking = false;
+      voiceState.currentUtteranceIsInfo = false;
       if (onDone && !doneCalled) {
         doneCalled = true;
         onDone();
@@ -2061,6 +2110,7 @@ function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
 
     utterance.onstart = () => {
       voiceState.isSpeaking = true;
+      voiceState.currentUtteranceIsInfo = Boolean(isInfo);
       voiceState.speakingStartedAt = Date.now();
     };
     utterance.onend = finishUtterance;
@@ -2071,6 +2121,7 @@ function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
     }
 
     voiceState.isSpeaking = true;
+    voiceState.currentUtteranceIsInfo = Boolean(isInfo);
     voiceState.speakingStartedAt = nowMs;
     if (!isInfo) {
       voiceState.lastTransitionSpokenAt = nowMs;
@@ -2085,9 +2136,18 @@ function speakFeedback(key, text, nowMs = Date.now(), options = {}) {
     return true;
   } catch (err) {
     voiceState.isSpeaking = false;
+    voiceState.currentUtteranceIsInfo = false;
     console.warn("Speech synthesis failed:", err);
     return false;
   }
+}
+
+function speakWarrior1Cue(cueKey, cueText, nowMs = Date.now()) {
+  if (!cueKey || cueKey === "checking" || !cueText) return false;
+  return speakFeedback(`w1_${cueKey}`, cueText, nowMs, {
+    isInfo: false,
+    replaceStalePosture: true
+  });
 }
 
 /*
@@ -2173,13 +2233,13 @@ function updateVoiceUI() {
   if (voiceFallbackNote) {
     const voices = getAvailableVoices();
     const chosen = selectVoiceForLanguage(voices, currentLanguage);
-    const showTaNotice =
-      currentLanguage === "ta" &&
+    const showMissingVoiceNotice =
+      currentLanguage !== "en" &&
       voiceState.enabled &&
       voices.length > 0 &&
       !chosen.isPreferred;
-    voiceFallbackNote.hidden = !showTaNotice;
-    voiceFallbackNote.textContent = showTaNotice ? strings.voiceFallbackTaMissing : "";
+    voiceFallbackNote.hidden = !showMissingVoiceNotice;
+    voiceFallbackNote.textContent = showMissingVoiceNotice ? strings.voiceFallbackTaMissing : "";
   }
 
   if (lastSpokenNote) {
@@ -3226,6 +3286,14 @@ function resetAllPracticeProgress() {
 function updateActivePoseHeaders(asana) {
   if (!asana) return;
   const isWarrior1 = asana.assessmentMode === "warrior1";
+  // Clear stale posture-cue memory/timers when changing poses, without interrupting critical announcements.
+  if (voiceState.replaceTimerId !== null) {
+    window.clearTimeout(voiceState.replaceTimerId);
+    voiceState.replaceTimerId = null;
+  }
+  if (!voiceState.currentUtteranceIsInfo) {
+    voiceState.lastAnnouncedStateKey = null;
+  }
   const localizedTitle = getAsanaLocalizedTitle(asana);
   if (activePoseTitle) activePoseTitle.textContent = localizedTitle;
   if (toolbarPoseTitle) toolbarPoseTitle.textContent = localizedTitle;
@@ -3559,7 +3627,7 @@ function getLocalizedFeedbackText(key) {
 }
 
 function applyLanguage(lang, persist = true) {
-  currentLanguage = lang === "ta" ? "ta" : "en";
+  currentLanguage = SUPPORTED_LANGUAGES.includes(lang) ? lang : "en";
   if (persist) saveLanguage(currentLanguage);
 
   document.documentElement.lang = currentLanguage;
@@ -4027,8 +4095,9 @@ function detectPose() {
           warrior1Runtime.lastResult = w1;
           lastEvaluationSnapshot = null;
 
-          const cueText = t().warrior1Cues[w1.cueKey] || t().warrior1Cues.checking;
           const displayStatus = smoothedPass ? "pass" : w1.status;
+          const resolvedCueKey = displayStatus === "pass" ? "correct" : w1.cueKey;
+          const resolvedCueText = t().warrior1Cues[resolvedCueKey] || t().warrior1Cues.checking;
           const badge =
             displayStatus === "pass"
               ? t().hudMsgPositionConfirmed
@@ -4039,7 +4108,7 @@ function detectPose() {
           assessmentBadge.className = `assessment-badge state-${displayStatus === "pass" ? "pass" : displayStatus === "incorrect" ? "attention" : "paused"}`;
           assessmentBadge.textContent = badge;
           coachingBox.className = `coaching-box state-${displayStatus === "pass" ? "pass" : displayStatus === "incorrect" ? "attention" : "paused"}`;
-          coachingMessage.textContent = displayStatus === "pass" ? t().warrior1Cues.correct : cueText;
+          coachingMessage.textContent = resolvedCueText;
           if (secondaryIssuesEl) {
             secondaryIssuesEl.hidden = true;
             secondaryIssuesEl.textContent = "";
@@ -4052,8 +4121,9 @@ function detectPose() {
           renderWarrior1CriteriaUI(w1);
           updateWarrior1DiagnosticsUI(w1);
 
-          if (w1.status !== "checking") {
-            speakFeedback(`w1_${displayStatus === "pass" ? "correct" : w1.cueKey}`, displayStatus === "pass" ? t().warrior1Cues.correct : cueText, Date.now());
+          // Speak the EXACT same resolved cueKey and resolvedCueText displayed above.
+          if (resolvedCueKey !== "checking") {
+            speakWarrior1Cue(resolvedCueKey, resolvedCueText, Date.now());
           }
         } else {
           const rawMetrics = computeRawTadasanaMetrics(
@@ -4147,15 +4217,21 @@ function detectPose() {
               : t().hudMsgGetIntoPose(curAsanaId, practiceState.currentSetNumber);
           renderPausedAssessmentUI(missingCue, t().hudMsgCheckingPose);
           if (curAsanaId === "warrior1") {
-            speakFeedback("w1_full_body_missing", t().warrior1Cues.fullBodyMissing, Date.now());
+            speakWarrior1Cue("fullBodyMissing", t().warrior1Cues.fullBodyMissing, Date.now());
           }
         } else if (practiceState.phase === "rest") {
           lastEvaluationSnapshot = null;
           renderPausedAssessmentUI(t().hudMsgRestPanel(), t().hudMonitorRest);
         } else if (monitoringEnabled) {
           lastEvaluationSnapshot = null;
-          resetAssessment(t().posture.fullBodyMissing);
-          speakFeedback("full_body_missing", t().posture.fullBodyMissing, Date.now());
+          const isW1 = Boolean(activeAsana && activeAsana.assessmentMode === "warrior1");
+          const missingText = isW1 ? t().warrior1Cues.fullBodyMissing : t().posture.fullBodyMissing;
+          resetAssessment(missingText);
+          if (isW1) {
+            speakWarrior1Cue("fullBodyMissing", missingText, Date.now());
+          } else {
+            speakFeedback("full_body_missing", missingText, Date.now());
+          }
         }
       }
 
@@ -4187,8 +4263,15 @@ function detectPose() {
         renderPausedAssessmentUI(t().hudMsgRestPanel(), t().hudMonitorRest);
       } else if (isPostureMonitoringEnabled()) {
         lastEvaluationSnapshot = null;
-        resetAssessment(t().posture.fullBodyMissing);
-        speakFeedback("full_body_missing", t().posture.fullBodyMissing, Date.now());
+        const activeAsana = practiceState.activeAsanaId ? getAsanaById(practiceState.activeAsanaId) : null;
+        const isW1 = Boolean(activeAsana && activeAsana.assessmentMode === "warrior1");
+        const missingText = isW1 ? t().warrior1Cues.fullBodyMissing : t().posture.fullBodyMissing;
+        resetAssessment(missingText);
+        if (isW1) {
+          speakWarrior1Cue("fullBodyMissing", missingText, Date.now());
+        } else {
+          speakFeedback("full_body_missing", missingText, Date.now());
+        }
       }
     }
   }
@@ -4610,9 +4693,9 @@ function renderNotificationsAndProfile(d, tDone, wDone) {
   } else if (isAsanaUnlocked("warrior1") && wDone === 0) {
     notices.push(d.notifWarriorUnlocked);
   }
-  if (currentLanguage === "ta" && voiceSupported && voiceState.enabled) {
+  if (currentLanguage !== "en" && voiceSupported && voiceState.enabled) {
     const voices = getAvailableVoices();
-    const chosen = selectVoiceForLanguage(voices, "ta");
+    const chosen = selectVoiceForLanguage(voices, currentLanguage);
     if (voices.length > 0 && !chosen.isPreferred) {
       notices.push(d.notifTaVoiceFallback);
     }
@@ -5435,6 +5518,22 @@ const SENIOR_TRAINER_I18N = {
 
 function stText() {
   return SENIOR_TRAINER_I18N[currentLanguage] || SENIOR_TRAINER_I18N.en;
+}
+
+// Register Telugu (te), Hindi (hi), Malayalam (ml), and Kannada (kn) packs
+// without altering existing English (en) and Tamil (ta) baseline objects.
+const __extraLangPacks = buildExtraLanguagePacks({
+  demoSetDurationSeconds: DEMO_SET_DURATION_SECONDS,
+  demoTotalPerAsanaSeconds: DEMO_TOTAL_PER_ASANA_SECONDS,
+  formatDuration: formatDurationLabel,
+  poseCount: PRACTICE_CONFIG.asanas.length,
+  defaultTotalSets: PRACTICE_CONFIG.defaultTotalSets || 3
+});
+for (const __code of EXTRA_LANGUAGES) {
+  if (__extraLangPacks.I18N[__code]) I18N[__code] = __extraLangPacks.I18N[__code];
+  if (__extraLangPacks.DASHBOARD_I18N[__code]) DASHBOARD_I18N[__code] = __extraLangPacks.DASHBOARD_I18N[__code];
+  if (__extraLangPacks.SENIOR_I18N[__code]) SENIOR_I18N[__code] = __extraLangPacks.SENIOR_I18N[__code];
+  if (__extraLangPacks.SENIOR_TRAINER_I18N[__code]) SENIOR_TRAINER_I18N[__code] = __extraLangPacks.SENIOR_TRAINER_I18N[__code];
 }
 
 const seniorSessionState = {
